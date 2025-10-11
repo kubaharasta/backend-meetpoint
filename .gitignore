@@ -1,0 +1,84 @@
+# ----------------------------------------
+# Node.js
+# ----------------------------------------
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+package-lock.json
+
+# Env
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+log/
+pids/
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage
+coverage/
+.nyc_output/
+
+# Build výstupy
+dist/
+build/
+out/
+tmp/
+temp/
+
+# Cache
+.cache/
+.eslintcache/
+.vscode/
+.idea/
+
+# OS specifické
+.DS_Store
+Thumbs.db
+
+# IntelliJ IDEA / WebStorm
+.idea/
+*.iml
+out/
+
+# TypeScript (pokud bys přidal)
+*.tsbuildinfo
+
+# Docker
+docker-compose.override.yml
+.docker/
+.dockerignore
+
+# Testování
+test-results/
+__tests__/
+
+# Debug
+debug.log
+debug/
+*.log*
+
+# Lokální data / databáze
+data/
+db.sqlite
+db.sqlite3
+*.db
+
+# Backup / ostatní
+*.bak
+*.tmp
+*.swp
+*.swo
+
+# Mikroservisy
+src/services/**/node_modules/
+src/services/**/dist/
+src/services/**/build/
+src/services/**/.env
