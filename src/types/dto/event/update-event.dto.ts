@@ -26,7 +26,7 @@ export class UpdateEventDto {
     @IsOptional()
     @IsArray()
     @ArrayMinSize(1) 
-    @IsDateString({ each: true })
+    @IsDateString({}, { each: true })
     dates?: string[];
 
     @IsOptional()

@@ -12,3 +12,9 @@ export class PageQuery {
     @Type(() => Number)
     readonly page: number;
 }
+
+export class SearchQuery {
+    @IsNotEmpty({message: 'Search query is required'})
+    @Length(3, 50, {message: 'Search query must have between 3 and 50 characters'})
+    query?: string;
+}
