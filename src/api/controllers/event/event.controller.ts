@@ -3,12 +3,16 @@ import {Request, Response} from "express";
 import {eventService} from "../../../services/event.service";
 import {validateBody, validateParams,} from "../../../middleware/validation.middleware";
 import {IdParam} from "../../../types/base.dto";
-import {EventDto} from "../../../types/dto/event.dto";
+import {CreateEventDto} from "../../../types/dto/event/create-event.dto";
+import {UpdateEventDto} from "../../../types/dto/event/update-event.dto";
+import {EventResponseDto} from "../../../types/dto/event/event-response.dto";
+import { plainToInstance } from "class-transformer";
 
 export class EventController {
     async getAll(req: Request, res: Response) {
-        const event = await eventService.getAll();
-        res.status(200).send(event);
+        const events = await eventService.getAll();
+        const response = plainToInstance(EventResponseDto, events, { excludeExtraneousValues: true });
+        res.status(200).send(response);
     }
 
     async getById(req: Request, res: Response) {
@@ -19,19 +23,21 @@ export class EventController {
             res.status(404).send();
             return;
         }
-
-        res.status(200).send(event);
+        
+        const response = plainToInstance(EventResponseDto, event, { excludeExtraneousValues: true });
+        res.status(200).send(response);
     }
 
     async create(req: Request, res: Response) {
-        const dto = await validateBody(req, EventDto);
+        const dto = await validateBody(req, CreateEventDto);
         const event = await eventService.create(dto);
-        res.status(201).send(event);
+        const response = plainToInstance(EventResponseDto, event, { excludeExtraneousValues: true });
+        res.status(201).send(response);
     }
 
     async update(req: Request, res: Response) {
         const {id} = await validateParams(req, IdParam);
-        const dto = await validateBody(req, EventDto);
+        const dto = await validateBody(req, UpdateEventDto);
         const existingEvent = await eventService.getById(id);
 
         if (existingEvent === null) {
@@ -40,7 +46,8 @@ export class EventController {
         }
 
         const event = await eventService.update(id, dto);
-        res.status(202).send(event);
+        const response = plainToInstance(EventResponseDto, event, { excludeExtraneousValues: true });
+        res.status(202).send(response);
     }
 
     async delete(req: Request, res: Response) {
