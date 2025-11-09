@@ -1,28 +1,35 @@
-import {ObjectId} from "mongodb";
+import { ObjectId } from "mongodb";
 
-export default class EventModel{
-    constructor(
-        public title: string,
-        public description?: string,
-        // accept both string (from DTO) or ObjectId (from DB)
-        public creatorId?: ObjectId | string,
-        public groupId?: ObjectId | string,
-        public deadline?: Date,
-        public finalDate?: Date,
-        public votingClosed?: {
-            isClosed?: boolean,
-            closedBy?: ObjectId | string,
-            closedAt?: Date,
-        },
-        public options: {
-            date: Date,
-            votes: {
-                userId: ObjectId | string,
-                votedAt: Date,
-            }[]
-        }[] = [],
-    ){}
+export interface Vote {
+    userId: ObjectId;
+    votedAt?: Date;
 }
+
+export interface Option {
+    date: Date;
+    votes: Vote[];
+}
+
+export interface VotingClosed {
+    isClosed?: boolean;
+    closedBy?: ObjectId;
+    closedAt?: Date;
+}
+
+export interface EventModel {
+    _id?: ObjectId;
+    title: string;
+    description?: string;
+    creatorId: ObjectId;
+    groupId: ObjectId;
+    deadline?: Date;
+    finalDate?: Date;
+    votingClosed?: VotingClosed;
+    options: Option[];
+    createdAt?: Date;
+    updatedAt?: Date;
+}
+
 
 
 /* // mongoose schema version
