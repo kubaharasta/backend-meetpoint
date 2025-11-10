@@ -6,7 +6,8 @@
     "start": "vite-node src/app.ts",
     "test": "vitest",
     "seed": "vite-node src/scripts/run-seeder.ts",
-    "seed:clear": "vite-node src/scripts/run-seeder.ts --clear"
+    "seed:clear": "vite-node src/scripts/run-seeder.ts --clear", 
+    "clear-only": "vite-node src/scripts/run-seeder.ts --clear-only"
   },
   "author": "",
   "license": "ISC",

@@ -192,9 +192,18 @@ async function main() {
     try {
         const shouldClear = process.argv.includes('--clear') || process.argv.includes('-c');
         const noClear = process.argv.includes('--no-clear') || process.argv.includes('-n');
+        const clearOnly = process.argv.includes('--clear-only') || process.argv.includes('-C');
 
         // Default behavior: don't clear unless explicitly requested
         const clearExisting = shouldClear && !noClear;
+
+        if (clearOnly) {
+            await seeder.connect();
+            await seeder.clearCollections();
+            await seeder.disconnect();
+            console.log('✅ Cleared collections (clear-only)');
+            return 0;
+        }
 
         await seeder.seed(clearExisting);
         return 0;

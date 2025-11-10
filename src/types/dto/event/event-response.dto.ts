@@ -55,8 +55,18 @@ export class VotingClosedResponseDto {
 
 export class EventResponseDto {
     // map MongoDB _id -> id string
-    @Expose({ name: '_id' })
-    @Transform(({ value }) => value?.toString(), { toClassOnly: true })
+    @Transform(({ obj }) => {
+        // Transform _id (ObjectId) to id (string)
+        const idValue = obj._id || obj.id;
+        if (!idValue) return undefined;
+        // Handle ObjectId
+        if (idValue.toString && typeof idValue.toString === 'function') {
+            return idValue.toString();
+        }
+        // Handle string
+        return String(idValue);
+    }, { toClassOnly: true })
+    @Expose()
     @IsString()
     id!: string;
 

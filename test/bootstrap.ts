@@ -7,18 +7,9 @@ const seeder = new MeetPointSeeder();
 beforeAll(async () => {
     await mongo.connect()
     await seeder.clearCollections();
-});
-
-beforeEach(async () => {
-    await seeder.clearCollections();
     await seeder.seedEvents();
 });
 
-afterEach(async () => {
-  await seeder.clearCollections();
-});
-
 afterAll(async () => {
-    await seeder.clearCollections();
-    await mongo.disconnect()
+    await mongo.disconnect();
 });
