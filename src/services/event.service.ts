@@ -1,14 +1,18 @@
 import {CreateEventDto} from "../types/dto/event/create-event.dto";
 import {UpdateEventDto} from "../types/dto/event/update-event.dto";
+import type { EventModel } from "../database/models/event.model";
 import mongo from "../database/mongo";
-import {ObjectId} from "mongodb";
-import EventModel from "../database/models/event.model";
+import { ObjectId, Collection, WithId, DeleteResult } from "mongodb";
 
 export const eventService = {
-    event_collection: mongo.db.collection("events"),
+    // avoid using mongo.db before connect()
+    get collection(): Collection<EventModel> {
+        if (!mongo.db) throw new Error("Mongo DB is not initialized");
+        return mongo.db.collection<EventModel>("events");
+    },
 
-    async create(data: CreateEventDto) {
-        const doc: any = {
+    async create(data: CreateEventDto): Promise<WithId<EventModel>> {
+        const doc: Partial<EventModel> = {
             title: data.title,
             description: data.description,
             creatorId: new ObjectId(data.creatorId),
@@ -19,40 +23,41 @@ export const eventService = {
             updatedAt: new Date()
         };
 
-        const result = await this.collection.insertOne(doc);
-        return this.collection.findOne({ _id: result.insertedId });
+        const result = await this.collection.insertOne(doc as any);
+        const inserted = await this.collection.findOne({ _id: result.insertedId });
+        if (!inserted) throw new Error("Failed to fetch inserted event");
+        return inserted as WithId<EventModel>;
     },
 
-    async getAll() {
-        return this.event_collection.find().toArray();
+    async getAll(): Promise<WithId<EventModel>[]> {
+        return this.collection.find().sort({ createdAt: -1 }).toArray();
     },
 
-    async getById(id: string) {
+    async getById(id: string): Promise<WithId<EventModel> | null> {
         if (!ObjectId.isValid(id)) return null;
-        return this.event_collection.findOne({_id: new ObjectId(id)});
+        return this.collection.findOne({_id: new ObjectId(id)});
     },
 
-    async update(id: string, data: UpdateEventDto) {
+    async update(id: string, data: UpdateEventDto): Promise<WithId<EventModel> | null> {
         if (!ObjectId.isValid(id)) return null;
-        const result = await this.event_collection.findOneAndUpdate(
+
+        const set: any = {};
+        if (data.title !== undefined) set.title = data.title;
+        if (data.description !== undefined) set.description = data.description;
+        if (data.deadline !== undefined) set.deadline = new Date(data.deadline);
+        if (data.dates !== undefined) set.options = data.dates.map(d => ({ date: new Date(d), votes: [] }));
+        set.updatedAt = new Date();
+
+        const result = await this.collection.findOneAndUpdate(
             { _id: new ObjectId(id) },
-            {
-                $set: {
-                    ...(data.title !== undefined ? { title: data.title } : {}),
-                    ...(data.description !== undefined ? { description: data.description } : {}),
-                    ...(data.deadline !== undefined ? { deadline: new Date(data.deadline) } : {}),
-                    ...(data.dates !== undefined ? { options: data.dates.map(d => ({ date: new Date(d), votes: [] })) } : {}),
-                    ...(data.groupId !== undefined ? { groupId: new ObjectId(data.groupId) } : {}),
-                    updatedAt: new Date()
-                }
-            },
+            { $set: set },
             { returnDocument: "after" }
         );
-        return result.value;    
+        return result.value ?? null;    
     },
 
-    async delete(id: string) {
+    async delete(id: string): Promise<DeleteResult | { deletedCount: 0 }> {
         if (!ObjectId.isValid(id)) return { deletedCount: 0 };
-        return this.event_collection.deleteOne({_id: new ObjectId(id)});
+        return this.collection.deleteOne({_id: new ObjectId(id)});
     },
 };

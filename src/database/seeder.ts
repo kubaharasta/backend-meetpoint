@@ -197,16 +197,18 @@ async function main() {
         const clearExisting = shouldClear && !noClear;
 
         await seeder.seed(clearExisting);
-        process.exit(0);
+        return 0;
     } catch (error) {
         console.error('Fatal error:', error);
-        process.exit(1);
+        return 1;
     }
 }
 
 // CLI execution - Run if this file is executed directly
 // Check if this module is being run directly
-main()
+if (typeof require !== "undefined" && require.main === module) {
+    main().then(code => process.exit(code));
+}
 
 // Export for programmatic use
-export { MeetPointSeeder };
+export { MeetPointSeeder, main };
