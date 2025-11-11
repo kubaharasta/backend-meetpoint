@@ -1,0 +1,226 @@
+openapi: 3.0.0
+info:
+  title: MeetPoint API
+  version: "1.0.0"
+  description: API Swagger documentation for MeetPoint - Events
+servers:
+  - url: http://localhost:3000
+paths:
+  /:
+    get:
+      tags:
+        - Health
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /events:
+    get:
+      tags:
+        - Events
+      summary: Event list
+      responses:
+        '200':
+          description: Array of events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Event'
+    post:
+      tags:
+        - Events
+      summary: Create a new event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventInput'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+
+  /events/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags:
+        - Events
+      summary: Get event by id
+      responses:
+        '200':
+          description: Event found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          description: Invalid id
+        '404':
+          description: Not found
+    put:
+      tags:
+        - Events
+      summary: Update event
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventUpdate'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    delete:
+      tags:
+        - Events
+      summary: Delete event
+      responses:
+        '204':
+          description: Deleted
+        '404':
+          description: Not found
+
+components:
+  schemas:
+    Vote:
+      type: object
+      properties:
+        userId:
+          type: string
+          description: User's ObjectId as a string
+        votedAt:
+          type: string
+          format: date-time
+      required:
+        - userId
+
+    Option:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date-time
+        votes:
+          type: array
+          items:
+            $ref: '#/components/schemas/Vote'
+      required:
+        - date
+        - votes
+
+    VotingClosed:
+      type: object
+      properties:
+        isClosed:
+          type: boolean
+        closedBy:
+          type: string
+        closedAt:
+          type: string
+          format: date-time
+
+    Event:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Event's ObjectId as a string
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        creatorId:
+          type: string
+        groupId:
+          type: string
+        deadline:
+          type: string
+          format: date-time
+          nullable: true
+        finalDate:
+          type: string
+          format: date-time
+          nullable: true
+        votingClosed:
+          $ref: '#/components/schemas/VotingClosed'
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/Option'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - creatorId
+        - groupId
+
+    EventInput:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        creatorId:
+          type: string
+        groupId:
+          type: string
+        dates:
+          type: array
+          items:
+            type: string
+            format: date-time
+      required:
+        - title
+        - creatorId
+        - groupId
+
+    EventUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        deadline:
+          type: string
+          format: date-time
+        dates:
+          type: array
+          items:
+            type: string
+            format: date-time

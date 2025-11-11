@@ -2,6 +2,7 @@ import {homepageController} from "./controllers/homepage/homepage.controller";
 import {EventController} from "./controllers/event/event.controller";
 import {apiErrorHandler} from "../middleware/error.middleware";
 import express = require("express");
+import setupSwagger from "../utils/swagger";
 
 export const server = express();
 
@@ -9,6 +10,7 @@ export const server = express();
 server.use(express.json());
 server.use(express.urlencoded({extended: true}));
 
+setupSwagger(server);
 // Homepage
 server.get("/", homepageController.homepage);
 
@@ -22,3 +24,5 @@ server.delete("/events/:id", eventController.delete);
 
 // Middleware: Error handling
 server.use(apiErrorHandler);
+
+server.use((_req, res) => res.status(404).json({ message: "Not Found" }));
