@@ -1,26 +1,21 @@
 import type { Express } from "express";
 import swaggerJSDoc from "swagger-jsdoc";
-import swaggerUi from "swagger-ui-express";
-import path from "path";
-import fs from "fs";
+import * as swaggerUi from "swagger-ui-express";
+import * as path from "path";
+import * as fs from "fs";
 import yaml from "js-yaml";
 
 export default function setupSwagger(app: Express): void {
     const jsdocOptions: swaggerJSDoc.Options = {
         definition: {
             openapi: "3.0.0",
-            info: {
-                title: "Meetpoint API",
-                version: "1.0.0",
-                description: "API Swagger documentation for Meetpoint - Events",
-            },
         },
         apis: [path.join(process.cwd(), "src", "**", "*.{ts,js}")],
     };
 
     const jsdocSpecs = swaggerJSDoc(jsdocOptions);
 
-    // load explicit YAML file if present and merge (yaml wins for paths/components)
+    // load explicit YAML file if present and merge
     const yamlFile = path.join(process.cwd(), "src", "docs", "swagger.yaml");
     let specs: any = jsdocSpecs;
 
@@ -41,7 +36,7 @@ export default function setupSwagger(app: Express): void {
     // fallback minimal spec if nothing found
     if (!specs.paths || Object.keys(specs.paths).length === 0) {
         specs.paths = {
-            "/": {
+            "/status": {
                 get: {
                     tags: ["Health"],
                     summary: "Health check",
