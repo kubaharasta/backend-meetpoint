@@ -6,7 +6,7 @@
     "start": "vite-node src/app.ts",
     "test": "vitest",
     "seed": "vite-node src/scripts/run-seeder.ts",
-    "seed:clear": "vite-node src/scripts/run-seeder.ts --clear", 
+    "seed:clear": "vite-node src/scripts/run-seeder.ts --clear",
     "clear-only": "vite-node src/scripts/run-seeder.ts --clear-only"
   },
   "author": "",
@@ -18,13 +18,17 @@
     "class-validator": "^0.14.1",
     "dotenv": "^16.4.5",
     "express": "^5.0.0",
+    "js-yaml": "^4.1.0",
     "mongodb": "^6.19.0",
     "reflect-metadata": "^0.2.2",
     "supertest": "^7.0.0",
+    "swagger-jsdoc": "^6.2.8",
+    "swagger-ui-express": "^4.6.3",
     "vite-node": "^2.1.1",
     "vitest": "^2.1.1"
   },
   "devDependencies": {
-    "@types/node": "^22.19.0"
+    "@types/node": "^22.19.0",
+    "@types/swagger-ui-express": "^4.1.3"
   }
 }
