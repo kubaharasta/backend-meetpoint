@@ -48,6 +48,7 @@ class MeetPointSeeder {
 
             const events: EventModel[] = [
                 {
+                    _id: new ObjectId(),
                     title: "Společná večeře",
                     description: "Jdeme do restaurace",
                     creatorId: new ObjectId("a00000000000000000000001"),
@@ -80,6 +81,7 @@ class MeetPointSeeder {
                     ]
                 },
                 {
+                    _id: new ObjectId(),
                     title: "Pivo",
                     description: "Jdeme na pivo",
                     creatorId: new ObjectId("a00000000000000000000002"),
