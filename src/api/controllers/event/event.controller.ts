@@ -52,6 +52,13 @@ export class EventController {
 
     async delete(req: Request, res: Response) {
         const {id} = await validateParams(req, IdParam);
+        const existingEvent = await eventService.getById(id);
+
+        if (existingEvent === null) {
+            res.status(404).send();
+            return;
+        }
+        
         await eventService.delete(id);
         res.status(204).send();
     }

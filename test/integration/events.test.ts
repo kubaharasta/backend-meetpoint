@@ -96,7 +96,7 @@ describe("Events API", () => {
 
         // delete event
         const delRes = await request.delete(`/events/${id}`);
-        expect([200, 204]).toContain(delRes.status);
+        expect(delRes.status).toBe(204);
 
         // verify deleted
         const getRes = await request.get(`/events/${id}`);

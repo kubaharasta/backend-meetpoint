@@ -10,7 +10,6 @@ export const server = express();
 server.use(express.json());
 server.use(express.urlencoded({extended: true}));
 
-setupSwagger(server);
 // Homepage
 server.get("/", homepageController.homepage);
 
@@ -21,6 +20,11 @@ server.get("/events/:id", eventController.getById);
 server.post("/events", eventController.create);
 server.put("/events/:id", eventController.update);
 server.delete("/events/:id", eventController.delete);
+
+// Status
+server.get("/status", (_req, res) => res.status(200).json({status: "OK"}));
+
+setupSwagger(server);
 
 // Middleware: Error handling
 server.use(apiErrorHandler);
