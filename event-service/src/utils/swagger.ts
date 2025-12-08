@@ -16,10 +16,24 @@ export default function setupSwagger(app: Express): void {
     const jsdocSpecs = swaggerJSDoc(jsdocOptions);
 
     // load explicit YAML file if present and merge
-    const yamlFile = path.join(process.cwd(), "src", "docs", "swagger.yaml");
+    // Try multiple possible locations (works from root and from service directories)
+    const possibleYamlPaths = [
+        path.join(__dirname, "swagger.yaml"),  // Same directory as swagger.ts (root) - preferred
+        path.join(process.cwd(), "swagger.yaml"),  // Root level
+        path.join(process.cwd(), "src", "docs", "swagger.yaml"),  // Service level
+    ];
+    
     let specs: any = jsdocSpecs;
+    let yamlFile: string | null = null;
+    
+    for (const yamlPath of possibleYamlPaths) {
+        if (fs.existsSync(yamlPath)) {
+            yamlFile = yamlPath;
+            break;
+        }
+    }
 
-    if (fs.existsSync(yamlFile)) {
+    if (yamlFile) {
         try {
             const fileSpec = yaml.load(fs.readFileSync(yamlFile, "utf8")) as any;
             specs = {
@@ -28,9 +42,12 @@ export default function setupSwagger(app: Express): void {
                 paths: { ...(jsdocSpecs.paths || {}), ...(fileSpec.paths || {}) },
                 components: { ...(jsdocSpecs.components || {}), ...(fileSpec.components || {}) },
             };
+            console.log(`✅ Loaded Swagger YAML from: ${yamlFile}`);
         } catch (err) {
             console.error("Failed to parse swagger.yaml:", err);
         }
+    } else {
+        console.warn("⚠️  Swagger YAML file not found, using fallback");
     }
 
     // fallback minimal spec if nothing found
@@ -52,3 +69,4 @@ export default function setupSwagger(app: Express): void {
         res.send(specs);
     });
 }
+

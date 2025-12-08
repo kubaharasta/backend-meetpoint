@@ -1,0 +1,70 @@
+### Homepage
+GET http://localhost:5001/
+
+### Status
+GET http://localhost:5001/status
+
+### GET all events
+GET http://localhost:5001/events
+
+### GET event by ID
+GET http://localhost:5001/events/000000000000000000000001
+
+### POST create event
+POST http://localhost:5001/events
+Content-Type: application/json
+
+{
+  "title": "Společná večeře",
+  "creatorId": "000000000000000000000003",
+  "groupId": "000000000000000000000011",
+  "description": "Jdeme do restaurace",
+  "dates": ["2025-12-01T18:00:00Z", "2025-12-02T18:00:00Z"],
+  "deadline": "2025-11-30T12:00:00Z"
+}
+
+### POST create event (minimal)
+POST http://localhost:5001/events
+Content-Type: application/json
+
+{
+  "title": "Pivo s kamarády",
+  "creatorId": "000000000000000000000003",
+  "groupId": "000000000000000000000011",
+  "dates": ["2025-12-05T19:00:00Z"]
+}
+
+### PUT update event
+PUT http://localhost:5001/events/000000000000000000000001
+Content-Type: application/json
+
+{
+  "title": "Aktualizovaná večeře",
+  "description": "Nový popis akce",
+  "deadline": "2025-11-29T12:00:00Z"
+}
+
+### PUT update event (partial)
+PUT http://localhost:5001/events/000000000000000000000001
+Content-Type: application/json
+
+{
+  "title": "Jen změna názvu"
+}
+
+### DELETE event
+DELETE http://localhost:5001/events/000000000000000000000001
+
+### GET event by invalid ID (should return 400)
+GET http://localhost:5001/events/invalid-id
+
+### POST create event with invalid data (should return 400)
+POST http://localhost:5001/events
+Content-Type: application/json
+
+{
+  "title": "ab",
+  "creatorId": "invalid",
+  "groupId": "000000000000000000000011",
+  "dates": []
+}
