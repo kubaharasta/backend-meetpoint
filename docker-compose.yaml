@@ -12,34 +12,37 @@ services:
 
   event-service:
     build:
-      context: event-service
+      context: ./event-service
+      dockerfile: Dockerfile
     ports:
       - "5001:3000"
     environment:
       - PORT=3000
       - MONGO_URL=mongodb://mongo:27017/
       - MONGO_DB_NAME=event_service
-      - CORS_ORIGIN=http://localhost:5002
+#      - CORS_ORIGIN=http://localhost:3000 # frontend
       - SEED_ON_START=true
     depends_on:
       - mongo
     networks:
       - app-net
 
-#  group-service:
-#    build:
-#      context: group-service
-#    ports:
-#      - "5003:3003"
-#    environment:
-#      - PORT=3003
-#      - MONGO_URL=mongodb://mongo:27017/
-#      - MONGO_DB_NAME=group_service
-#      - CORS_ORIGIN=http://localhost:5002
-#    depends_on:
-#      - mongo
-#    networks:
-#      - app-net
+  group-service:
+    build:
+      context: ./group-service
+      dockerfile: Dockerfile
+    ports:
+      - "5002:3000"
+    environment:
+      - PORT=3000
+      - MONGO_URL=mongodb://mongo:27017/
+      - MONGO_DB_NAME=group_service
+#      - CORS_ORIGIN=http://localhost:3000 # frontend
+      - SEED_ON_START=true
+    depends_on:
+      - mongo
+    networks:
+      - app-net
 
 volumes:
   websockets-mongo:
