@@ -10,6 +10,7 @@ import config from "@/config";
 const state = reactive({
     accessToken: null,    // JWT access token from Keycloak
     refreshToken: null,   // Refresh token from Keycloak
+    idToken: null,        // ID token from Keycloak (needed for logout)
     user: null,           // Decoded user info from JWT
     authenticated: false, // Is user logged in?
 });
@@ -62,6 +63,7 @@ export function useAuth() {
                 redirect_uri: config.keycloak.redirectUri, // Where to return after login
                 code_challenge: codeChallenge,
                 code_challenge_method: 'S256',
+                scope: 'openid profile email', // Request openid scope to get id_token
             }
 
             // State parameter prevents CSRF attacks
@@ -98,6 +100,13 @@ export function useAuth() {
         state.authenticated = true;
         state.accessToken = tokens.access_token;
         state.refreshToken = tokens.refresh_token || null;
+        state.idToken = tokens.id_token || null; // Store ID token for logout
+        
+        // Store id_token in localStorage as backup
+        if (tokens.id_token) {
+            localStorage.setItem('id_token', tokens.id_token);
+        }
+        
         state.user = jwtDecode(tokens.access_token); // Extract user info from JWT
         
         // Clean up PKCE data
@@ -158,11 +167,66 @@ export function useAuth() {
         return state.user?.['resource_access']?.[config.keycloak.clientId]?.roles ?? []
     }
 
+    // Logout - clear local state and redirect to Keycloak logout
+    const logout = async () => {
+        // Ensure authConfig is initialized
+        if (!authConfig) {
+            try {
+                await init();
+            } catch (err) {
+                console.error('Failed to initialize Keycloak for logout:', err);
+                // If init fails, just clear local state and redirect to home
+                state.authenticated = false;
+                state.accessToken = null;
+                state.refreshToken = null;
+                state.user = null;
+                localStorage.removeItem('code_verifier');
+                localStorage.removeItem('state');
+                window.location.href = '/';
+                return;
+            }
+        }
+
+        // Construct Keycloak logout URL
+        // This will clear the Keycloak session and redirect back to home
+        const logoutUrl = new URL(`${config.keycloak.baseUrl}/realms/${config.keycloak.realm}/protocol/openid-connect/logout`);
+        
+        // Keycloak requires id_token_hint for logout
+        // Try to get id_token from state, localStorage, or use access_token as last resort
+        let idTokenHint = state.idToken || localStorage.getItem('id_token') || state.accessToken;
+        
+        if (idTokenHint) {
+            logoutUrl.searchParams.set('id_token_hint', idTokenHint);
+            console.log('Using id_token_hint for logout');
+        } else {
+            console.warn('No id_token available for logout');
+        }
+        
+        // Use post_logout_redirect_uri for proper redirect after logout
+        logoutUrl.searchParams.set('post_logout_redirect_uri', window.location.origin + '/');
+        
+        console.log('Logout URL:', logoutUrl.href);
+        
+        // Clear local state before redirect
+        state.authenticated = false;
+        state.accessToken = null;
+        state.refreshToken = null;
+        state.idToken = null;
+        state.user = null;
+        localStorage.removeItem('code_verifier');
+        localStorage.removeItem('state');
+        localStorage.removeItem('id_token');
+        
+        // Redirect to Keycloak logout endpoint to clear Keycloak session
+        window.location.href = logoutUrl.href;
+    };
+
     return {
         state,
         error,
         init,
         login,
+        logout,
         handleCallback,
         refreshAccessToken,
         authorizedRequest,

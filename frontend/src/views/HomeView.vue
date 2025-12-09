@@ -96,12 +96,7 @@ const login = async () => {
 };
 
 const logout = () => {
-  auth.state.authenticated = false;
-  auth.state.accessToken = null;
-  auth.state.user = null;
-  localStorage.removeItem('code_verifier');
-  localStorage.removeItem('state');
-  window.location.href = '/';
+  auth.logout();
 };
 
 const formatDate = (dateString: string) => {
