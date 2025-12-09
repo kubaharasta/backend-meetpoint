@@ -85,6 +85,116 @@ export function useAuth() {
         }
     };
 
+    // Save tokens to localStorage for persistence across page refreshes
+    const saveTokensToStorage = (tokens: { access_token: string; refresh_token?: string | null; id_token?: string | null }) => {
+        if (tokens.access_token) {
+            localStorage.setItem('access_token', tokens.access_token);
+        }
+        if (tokens.refresh_token) {
+            localStorage.setItem('refresh_token', tokens.refresh_token);
+        }
+        if (tokens.id_token) {
+            localStorage.setItem('id_token', tokens.id_token);
+        }
+    };
+
+    // Clear tokens from localStorage
+    const clearTokensFromStorage = () => {
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        localStorage.removeItem('id_token');
+    };
+
+    // Check if token is expired
+    const isTokenExpired = (token: string): boolean => {
+        try {
+            const decoded = jwtDecode(token) as { exp?: number };
+            if (!decoded.exp) return true;
+            // Check if token expires in less than 60 seconds (buffer)
+            return decoded.exp * 1000 < Date.now() + 60000;
+        } catch {
+            return true;
+        }
+    };
+
+    // Restore session from localStorage on page refresh
+    const restoreSession = async () => {
+        try {
+            const storedAccessToken = localStorage.getItem('access_token');
+            const storedRefreshToken = localStorage.getItem('refresh_token');
+            const storedIdToken = localStorage.getItem('id_token');
+
+            if (!storedAccessToken) {
+                // No stored tokens, user is not logged in
+                return;
+            }
+
+            // Ensure authConfig is initialized
+            if (!authConfig) {
+                await init();
+            }
+
+            // Check if access token is still valid
+            if (!isTokenExpired(storedAccessToken)) {
+                // Token is valid, restore state
+                state.authenticated = true;
+                state.accessToken = storedAccessToken;
+                state.refreshToken = storedRefreshToken;
+                state.idToken = storedIdToken;
+                state.user = jwtDecode(storedAccessToken);
+                return;
+            }
+
+            // Access token expired, try to refresh
+            if (storedRefreshToken) {
+                try {
+                    const tokens = await client.refreshTokenGrant(
+                        authConfig,
+                        storedRefreshToken
+                    );
+
+                    state.authenticated = true;
+                    state.accessToken = tokens.access_token;
+                    state.refreshToken = tokens.refresh_token || storedRefreshToken;
+                    state.idToken = tokens.id_token || storedIdToken;
+                    state.user = jwtDecode(tokens.access_token);
+
+                    // Save refreshed tokens
+                    saveTokensToStorage({
+                        access_token: tokens.access_token,
+                        refresh_token: tokens.refresh_token || storedRefreshToken,
+                        id_token: tokens.id_token || storedIdToken
+                    });
+                } catch (err) {
+                    // Refresh failed, clear everything
+                    console.error('Failed to refresh token:', err);
+                    clearTokensFromStorage();
+                    state.authenticated = false;
+                    state.accessToken = null;
+                    state.refreshToken = null;
+                    state.idToken = null;
+                    state.user = null;
+                }
+            } else {
+                // No refresh token, clear everything
+                clearTokensFromStorage();
+                state.authenticated = false;
+                state.accessToken = null;
+                state.refreshToken = null;
+                state.idToken = null;
+                state.user = null;
+            }
+        } catch (err) {
+            console.error('Failed to restore session:', err);
+            clearTokensFromStorage();
+            state.authenticated = false;
+            state.accessToken = null;
+            state.refreshToken = null;
+            state.idToken = null;
+            state.user = null;
+        }
+    };
+
     // Handle OAuth callback - exchange authorization code for tokens
     const handleCallback = async (callbackUrl: string) => {
         // URL contains ?code=xxx&state=yyy from Keycloak
@@ -102,10 +212,12 @@ export function useAuth() {
         state.refreshToken = tokens.refresh_token || null;
         state.idToken = tokens.id_token || null; // Store ID token for logout
         
-        // Store id_token in localStorage as backup
-        if (tokens.id_token) {
-            localStorage.setItem('id_token', tokens.id_token);
-        }
+        // Save tokens to localStorage for persistence
+        saveTokensToStorage({
+            access_token: tokens.access_token,
+            refresh_token: tokens.refresh_token || null,
+            id_token: tokens.id_token || null
+        });
         
         state.user = jwtDecode(tokens.access_token); // Extract user info from JWT
         
@@ -130,14 +242,27 @@ export function useAuth() {
             if (tokens.refresh_token) {
                 state.refreshToken = tokens.refresh_token;
             }
+            if (tokens.id_token) {
+                state.idToken = tokens.id_token;
+            }
             state.user = jwtDecode(tokens.access_token);
+
+            // Save refreshed tokens to localStorage
+            saveTokensToStorage({
+                access_token: tokens.access_token,
+                refresh_token: tokens.refresh_token || state.refreshToken,
+                id_token: tokens.id_token || state.idToken
+            });
+
             return tokens.access_token;
         } catch (err) {
             // Refresh failed - user needs to login again
             state.authenticated = false;
             state.accessToken = null;
             state.refreshToken = null;
+            state.idToken = null;
             state.user = null;
+            clearTokensFromStorage();
             throw err;
         }
     };
@@ -207,7 +332,7 @@ export function useAuth() {
         
         console.log('Logout URL:', logoutUrl.href);
         
-        // Clear local state before redirect
+        // Clear local state and storage before redirect
         state.authenticated = false;
         state.accessToken = null;
         state.refreshToken = null;
@@ -215,7 +340,7 @@ export function useAuth() {
         state.user = null;
         localStorage.removeItem('code_verifier');
         localStorage.removeItem('state');
-        localStorage.removeItem('id_token');
+        clearTokensFromStorage();
         
         // Redirect to Keycloak logout endpoint to clear Keycloak session
         window.location.href = logoutUrl.href;
@@ -229,6 +354,7 @@ export function useAuth() {
         logout,
         handleCallback,
         refreshAccessToken,
+        restoreSession,
         authorizedRequest,
         getUsername,
         getUserRoles

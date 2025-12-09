@@ -25,7 +25,12 @@ onMounted(async () => {
     await auth.init();
     const callbackUrl = window.location.href;
     await auth.handleCallback(callbackUrl);
-    router.push('/');
+    
+    // Replace current URL in history to prevent going back to login-callback
+    window.history.replaceState(null, '', '/');
+    
+    // Navigate to home page
+    router.replace('/');
   } catch (err: any) {
     error.value = `Chyba při přihlášení: ${err.message}`;
     loading.value = false;
