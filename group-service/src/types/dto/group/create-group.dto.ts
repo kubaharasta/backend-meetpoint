@@ -6,7 +6,10 @@ import {
     IsOptional,
 } from 'class-validator';
 
-// dto for POST /groups
+/**
+ * DTO for creating a new group (POST /groups).
+ * Validates required fields and member IDs.
+ */
 export class CreateGroupDto {
     @IsNotEmpty()
     @Length(3, 100)

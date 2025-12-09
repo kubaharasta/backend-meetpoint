@@ -5,6 +5,10 @@ import * as path from "path";
 import * as fs from "fs";
 import yaml from "js-yaml";
 
+/**
+ * Sets up Swagger UI for API documentation.
+ * Loads OpenAPI spec from JSDoc comments and/or YAML file, merges them, and serves at /api-docs.
+ */
 export default function setupSwagger(app: Express): void {
     const jsdocOptions: swaggerJSDoc.Options = {
         definition: {
@@ -15,34 +19,20 @@ export default function setupSwagger(app: Express): void {
 
     const jsdocSpecs = swaggerJSDoc(jsdocOptions);
 
-    // load explicit YAML file if present and merge
-    // Try multiple possible locations (works from root and from service directories)
-    const possibleYamlPaths = [
-        path.join(__dirname, "swagger.yaml"),  // Same directory as swagger.ts (root) - preferred
-        path.join(process.cwd(), "swagger.yaml"),  // Root level
-        path.join(process.cwd(), "src", "docs", "swagger.yaml"),  // Service level
-    ];
-    
+    // Load YAML file from src/docs/swagger.yaml
+    const yamlPath = path.join(process.cwd(), "src", "docs", "swagger.yaml");
     let specs: any = jsdocSpecs;
-    let yamlFile: string | null = null;
     
-    for (const yamlPath of possibleYamlPaths) {
-        if (fs.existsSync(yamlPath)) {
-            yamlFile = yamlPath;
-            break;
-        }
-    }
-
-    if (yamlFile) {
+    if (fs.existsSync(yamlPath)) {
         try {
-            const fileSpec = yaml.load(fs.readFileSync(yamlFile, "utf8")) as any;
+            const fileSpec = yaml.load(fs.readFileSync(yamlPath, "utf8")) as any;
             specs = {
                 ...jsdocSpecs,
                 ...fileSpec,
                 paths: { ...(jsdocSpecs.paths || {}), ...(fileSpec.paths || {}) },
                 components: { ...(jsdocSpecs.components || {}), ...(fileSpec.components || {}) },
             };
-            console.log(`✅ Loaded Swagger YAML from: ${yamlFile}`);
+            console.log(`✅ Loaded Swagger YAML from: ${yamlPath}`);
         } catch (err) {
             console.error("Failed to parse swagger.yaml:", err);
         }
@@ -50,7 +40,7 @@ export default function setupSwagger(app: Express): void {
         console.warn("⚠️  Swagger YAML file not found, using fallback");
     }
 
-    // fallback minimal spec if nothing found
+    // Fallback minimal spec if nothing found
     if (!specs.paths || Object.keys(specs.paths).length === 0) {
         specs.paths = {
             "/status": {

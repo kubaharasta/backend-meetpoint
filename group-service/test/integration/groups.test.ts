@@ -1,6 +1,9 @@
 import {describe, expect, it} from "vitest";
 import request from "../request";
 
+/**
+ * Extracts ID from response body, handling both id and _id fields.
+ */
 const getId = (body: any): string => {
     return body.id || body._id?.toString() || String(body._id);
 };

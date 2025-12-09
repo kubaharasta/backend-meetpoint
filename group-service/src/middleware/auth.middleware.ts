@@ -1,14 +1,20 @@
+/**
+ * Authentication middleware for Keycloak JWT token validation.
+ * Currently not used - will be applied to routes later.
+ */
 import {Config} from "../../config";
 
 const jwt = require('jsonwebtoken');
 const jwksClient = require('jwks-rsa');
 
-
+// JWKS client for fetching Keycloak public keys
 const client = jwksClient({
     jwksUri: `${Config.keycloak.baseUrl}/realms/${Config.keycloak.realm}/protocol/openid-connect/certs`,
 });
 
-// Function to retrieve the signing key
+/**
+ * Retrieves the public key for JWT verification from Keycloak JWKS endpoint.
+ */
 const getKey = (header, callback) => {
     client.getSigningKey(header.kid, (err, key) => {
         if (err) return callback(err);
@@ -17,6 +23,9 @@ const getKey = (header, callback) => {
     });
 }
 
+/**
+ * Verifies JWT token using the provided key and options.
+ */
 const jwtVerify = (accessToken: string, key, options) => {
     return new Promise((resolve, reject) => {
         jwt.verify(accessToken, key, options, (err, decoded) => {
@@ -26,6 +35,9 @@ const jwtVerify = (accessToken: string, key, options) => {
     });
 }
 
+/**
+ * Extracts user information from decoded JWT token.
+ */
 const parseUserDataFromToken = (decoded) => {
     return {
         id: decoded.sub,
@@ -36,17 +48,25 @@ const parseUserDataFromToken = (decoded) => {
     }
 }
 
+/**
+ * OAuth2 model for @node-oauth/express-oauth-server.
+ * Validates JWT tokens from Keycloak and extracts user data.
+ */
 export const oAuthModel = {
+    /**
+     * Validates access token by verifying JWT signature and issuer.
+     * Returns token data with user information for use in request handlers.
+     */
     async getAccessToken(accessToken: string) {
         const options = {
-            algorithms: ['RS256'], // Keycloak uses RS256
-            issuer: `${Config.keycloak.issuerUrl}/realms/${Config.keycloak.realm}`, // Ensure token is issued by this realm
+            algorithms: ['RS256'],
+            issuer: `${Config.keycloak.issuerUrl}/realms/${Config.keycloak.realm}`,
         }
-        const decodedToken = await jwtVerify(accessToken, getKey, options);
+        const decodedToken = await jwtVerify(accessToken, getKey, options) as any;
         return {
             accessToken,
             client: { id: Config.keycloak.clientId },
-            user: parseUserDataFromToken(decodedToken), // inject user data into token to be used in Vue components
+            user: parseUserDataFromToken(decodedToken),
             accessTokenExpiresAt: new Date(decodedToken.exp * 1000),
         }
     },
@@ -70,14 +90,13 @@ export const oAuthModel = {
     },
 
     verifyScope(token, scope) {
-        // Adjust as per your scope requirements
         return true;
     },
-
 };
 
 /**
- * Middleware to check if a user has one of the required roles.
+ * Middleware factory that checks if the authenticated user has at least one of the required roles.
+ * Returns 401 if not authenticated, 403 if missing required roles.
  */
 export function hasAnyRole(...roles: Array<string>) {
     return (req, res, next) => {

@@ -4,15 +4,23 @@ import type { GroupModel } from "../database/models/group.model";
 import mongo from "../database/mongo";
 import { ObjectId, Collection, WithId, DeleteResult } from "mongodb";
 
+/**
+ * Service layer for group operations.
+ * Handles all database interactions for groups.
+ */
 export const groupService = {
-    // avoid using mongo.db before connect()
     get collection(): Collection<GroupModel> {
         if (!mongo.db) throw new Error("Mongo DB is not initialized");
         return mongo.db.collection<GroupModel>("groups");
     },
 
+    /**
+     * Creates a new group with the provided data.
+     * Converts member IDs to ObjectIds.
+     */
     async create(data: CreateGroupDto): Promise<WithId<GroupModel>> {
         const doc: Partial<GroupModel> = {
+            _id: new ObjectId(),
             name: data.name,
             description: data.description,
             creatorId: new ObjectId(data.creatorId),
@@ -21,21 +29,30 @@ export const groupService = {
             updatedAt: new Date()
         };
 
-        const result = await this.collection.insertOne(doc as any);
-        const inserted = await this.collection.findOne({ _id: result.insertedId });
-        if (!inserted) throw new Error("Failed to fetch inserted group");
-        return inserted as WithId<GroupModel>;
+        await this.collection.insertOne(doc as any);
+        return doc as WithId<GroupModel>;
     },
 
+    /**
+     * Retrieves all groups, sorted by creation date (newest first).
+     */
     async getAll(): Promise<WithId<GroupModel>[]> {
         return this.collection.find().sort({ createdAt: -1 }).toArray();
     },
 
+    /**
+     * Retrieves a single group by ID.
+     * Returns null if ID is invalid or group not found.
+     */
     async getById(id: string): Promise<WithId<GroupModel> | null> {
         if (!ObjectId.isValid(id)) return null;
         return this.collection.findOne({_id: new ObjectId(id)});
     },
 
+    /**
+     * Updates an existing group with partial data.
+     * Only updates fields that are provided in the DTO.
+     */
     async update(id: string, data: UpdateGroupDto): Promise<WithId<GroupModel> | null> {
         if (!ObjectId.isValid(id)) return null;
 
@@ -53,6 +70,10 @@ export const groupService = {
         return result.value ?? null;    
     },
 
+    /**
+     * Deletes a group by ID.
+     * Returns deletion result or { deletedCount: 0 } for invalid IDs.
+     */
     async delete(id: string): Promise<DeleteResult | { deletedCount: 0 }> {
         if (!ObjectId.isValid(id)) return { deletedCount: 0 };
         return this.collection.deleteOne({_id: new ObjectId(id)});

@@ -9,19 +9,20 @@ import {
     Transform,
 } from 'class-transformer';
 
-// dto for GET /groups/:id
-
+/**
+ * Response DTO for group endpoints.
+ * Transforms MongoDB ObjectIds to strings and Date objects to ISO strings.
+ */
 export class GroupResponseDto {
-    // map MongoDB _id -> id string
+    /**
+     * Transforms MongoDB _id (ObjectId) to id (string) for API responses.
+     */
     @Transform(({ obj }) => {
-        // Transform _id (ObjectId) to id (string)
         const idValue = obj._id || obj.id;
         if (!idValue) return undefined;
-        // Handle ObjectId
         if (idValue.toString && typeof idValue.toString === 'function') {
             return idValue.toString();
         }
-        // Handle string
         return String(idValue);
     }, { toClassOnly: true })
     @Expose()

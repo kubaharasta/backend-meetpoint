@@ -8,6 +8,10 @@ import {UpdateGroupDto} from "../../../types/dto/group/update-group.dto";
 import {GroupResponseDto} from "../../../types/dto/group/group-response.dto";
 import { plainToInstance } from "class-transformer";
 
+/**
+ * Controller handling HTTP requests for groups.
+ * Validates input, calls service layer, and transforms responses to DTOs.
+ */
 export class GroupController {
     async getAll(req: Request, res: Response) {
         const groups = await groupService.getAll();

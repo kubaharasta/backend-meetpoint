@@ -3,10 +3,10 @@ import { ObjectId } from 'mongodb';
 import mongo from './mongo';
 import { GroupModel } from './models/group.model';
 
-// Mutex to prevent parallel seeding
-let isSeeding = false;
-let seedingPromise: Promise<void> | null = null;
-
+/**
+ * Database seeder for populating initial test data.
+ * Can be run via CLI or programmatically.
+ */
 class MeetPointSeeder {
     async connect(){
         try {
@@ -23,6 +23,9 @@ class MeetPointSeeder {
         console.log('👋 Disconnected from MongoDB');
     }
 
+    /**
+     * Clears all documents from specified collections.
+     */
     async clearCollections(): Promise<void> {
         try {
             if (!mongo.db) {
@@ -34,7 +37,7 @@ class MeetPointSeeder {
             for (const collectionName of collections) {
                 const collection = mongo.db.collection(collectionName);
                 const result = await collection.deleteMany({});
-                console.log(`🗑️  Cleared ${result.deletedCount} documents from ${collectionName}`);
+                console.log(`✅ Cleared ${result.deletedCount} documents from ${collectionName}`);
             }
         } catch (error) {
             console.error('❌ Error clearing collections:', error);
@@ -42,28 +45,10 @@ class MeetPointSeeder {
         }
     }
 
+    /**
+     * Seeds the groups collection with initial test data.
+     */
     async seedGroups(): Promise<void> {
-        // If already seeding, wait for the existing seeding to complete
-        if (isSeeding && seedingPromise) {
-            return seedingPromise;
-        }
-
-        // If already seeded, skip
-        if (seedingPromise && !isSeeding) {
-            return;
-        }
-
-        isSeeding = true;
-        seedingPromise = this._doSeedGroups();
-        
-        try {
-            await seedingPromise;
-        } finally {
-            isSeeding = false;
-        }
-    }
-
-    private async _doSeedGroups(): Promise<void> {
         try {
             if (!mongo.db) {
                 throw new Error('Database connection not initialized');
@@ -71,12 +56,11 @@ class MeetPointSeeder {
 
             const groupsCollection = mongo.db.collection('groups');
             
-            // Clear collection before seeding to avoid duplicates
             await groupsCollection.deleteMany({});
 
             const groups: GroupModel[] = [
                 {
-                    _id: new ObjectId("b00000000000000000000001"),
+                    _id: new ObjectId(),
                     creatorId: new ObjectId("a00000000000000000000001"),
                     name: "Fitko",
                     description: "Naše pravidelné tréninky a srazy",
@@ -87,7 +71,7 @@ class MeetPointSeeder {
                     updatedAt: new Date("2025-09-27T10:15:00Z")
                 },
                 {
-                    _id: new ObjectId("b00000000000000000000002"),
+                    _id: new ObjectId(),
                     creatorId: new ObjectId("a00000000000000000000001"),
                     name: "Pivo",
                     description: "Hospodské akce a srazy",
@@ -100,10 +84,10 @@ class MeetPointSeeder {
                     updatedAt: new Date("2025-11-27T15:15:00Z")
                 },
                 {
-                    _id: new ObjectId("b00000000000000000000003"),
+                    _id: new ObjectId(),
                     creatorId: new ObjectId("a00000000000000000000002"),
-                    name: "Nová skupina",
-                    description: "Hospodské akce a srazy",
+                    name: "Výlety",
+                    description: "Výlety a společné aktivity",
                     members: [],
                     createdAt: new Date(),
                     updatedAt: new Date()
@@ -119,6 +103,10 @@ class MeetPointSeeder {
         }
     }
     
+    /**
+     * Main seeding method that orchestrates the seeding process.
+     * @param clearExisting - Whether to clear collections before seeding
+     */
     async seed(clearExisting: boolean = true): Promise<void> {
         try {
             console.log('🚀 Starting database seeding...');
@@ -141,7 +129,10 @@ class MeetPointSeeder {
     }
 }
 
-// CLI execution
+/**
+ * CLI entry point for running the seeder.
+ * Supports --clear, --no-clear, and --clear-only flags.
+ */
 async function main() {
     const seeder = new MeetPointSeeder();
 
@@ -150,7 +141,6 @@ async function main() {
         const noClear = process.argv.includes('--no-clear') || process.argv.includes('-n');
         const clearOnly = process.argv.includes('--clear-only') || process.argv.includes('-C');
 
-        // Default behavior: don't clear unless explicitly requested
         const clearExisting = shouldClear && !noClear;
 
         if (clearOnly) {
@@ -167,12 +157,6 @@ async function main() {
         console.error('Fatal error:', error);
         return 1;
     }
-}
-
-// CLI execution - Run if this file is executed directly
-// Check if this module is being run directly
-if (typeof require !== "undefined" && require.main === module) {
-    main().then(code => process.exit(code));
 }
 
 // Export for programmatic use

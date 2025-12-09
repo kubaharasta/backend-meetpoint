@@ -5,7 +5,10 @@ import {
     IsMongoId,
 } from 'class-validator';
 
-// dto for PUT /groups/:id
+/**
+ * DTO for updating an existing group (PUT /groups/:id).
+ * All fields are optional - only provided fields will be updated.
+ */
 export class UpdateGroupDto {    
     @IsOptional()
     @Length(3, 100)
