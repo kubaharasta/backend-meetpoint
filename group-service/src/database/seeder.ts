@@ -29,7 +29,7 @@ class MeetPointSeeder {
                 throw new Error('Database connection not initialized');
             }
 
-            const collections = ['groups']; // add other collection names
+            const collections = ['groups'];
 
             for (const collectionName of collections) {
                 const collection = mongo.db.collection(collectionName);

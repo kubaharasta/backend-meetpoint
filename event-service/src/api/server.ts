@@ -2,9 +2,25 @@ import {homepageController} from "./controllers/homepage/homepage.controller";
 import {EventController} from "./controllers/event/event.controller";
 import {apiErrorHandler} from "../middleware/error.middleware";
 import express = require("express");
+import cors = require('cors');
+import { oAuthModel} from "../middleware/auth.middleware";
 import setupSwagger from "../utils/swagger";
 
+const ExpresOAuthServer = require('@node-oauth/express-oauth-server');
+
 export const server = express();
+
+// Allow CORS for process.env.CORS_ORIGIN
+const corsOrigin = process.env.CORS_ORIGIN || '*';
+const corsOptions = {
+    origin: corsOrigin.includes(',') ? corsOrigin.split(',').map(o => o.trim()) : corsOrigin,
+    credentials: true
+};
+server.use(cors(corsOptions));
+console.log('Allowed CORS for', corsOrigin);
+
+// Security
+const auth = new ExpresOAuthServer({ model: oAuthModel });
 
 // Middleware to parse JSON and URL-encoded data
 server.use(express.json());

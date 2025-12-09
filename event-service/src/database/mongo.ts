@@ -13,6 +13,19 @@ const mongo = {
     },
 
     async connect() {
+        // Check if already connected
+        if (this.client) {
+            try {
+                // Ping to check if connection is alive
+                await this.client.db().admin().ping();
+                console.log("Already connected to Mongo.");
+                return;
+            } catch (error) {
+                // Connection is dead, will reconnect below
+                console.log("Connection lost, reconnecting...");
+            }
+        }
+
         console.log("Connecting to Mongo...");
 
         if (!this.client) {
