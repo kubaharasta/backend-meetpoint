@@ -5,9 +5,6 @@ export default defineConfig({
     test: {
         setupFiles: ['/test/bootstrap.ts'],
         env: loadEnv('test', process.cwd(), ''),
-        threads: false,
-        maxConcurrency: 1,
-        fileParallelism: false,
     }
 })
 
