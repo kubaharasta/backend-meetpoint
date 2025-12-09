@@ -8,6 +8,10 @@ import {UpdateEventDto} from "../../../types/dto/event/update-event.dto";
 import {EventResponseDto} from "../../../types/dto/event/event-response.dto";
 import { plainToInstance } from "class-transformer";
 
+/**
+ * Controller handling HTTP requests for events.
+ * Validates input, calls service layer, and transforms responses to DTOs.
+ */
 export class EventController {
     async getAll(req: Request, res: Response) {
         const events = await eventService.getAll();

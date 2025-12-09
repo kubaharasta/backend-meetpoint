@@ -1,8 +1,13 @@
 import {Config} from "../../config";
 import * as mongodb from "mongodb";
 
+/**
+ * MongoDB connection manager.
+ * Handles connection initialization, reconnection, and cleanup.
+ */
 const mongo = {
-    client: null as mongodb.MongoClient | null, db: null as mongodb.Db | null,
+    client: null as mongodb.MongoClient | null, 
+    db: null as mongodb.Db | null,
 
     init() {
         if (!Config.mongo.url) {
@@ -12,16 +17,17 @@ const mongo = {
         this.db = this.client.db(Config.mongo.dbName);
     },
 
+    /**
+     * Establishes connection to MongoDB.
+     * Checks if already connected and alive, reconnects if needed.
+     */
     async connect() {
-        // Check if already connected
         if (this.client) {
             try {
-                // Ping to check if connection is alive
                 await this.client.db().admin().ping();
                 console.log("Already connected to Mongo.");
                 return;
             } catch (error) {
-                // Connection is dead, will reconnect below
                 console.log("Connection lost, reconnecting...");
             }
         }
@@ -32,9 +38,7 @@ const mongo = {
             this.init();
         }
 
-        // The assertion !this.client is for type safety after init()
         await this.client!.connect();
-
         console.log("Connected to Mongo.");
     },
 

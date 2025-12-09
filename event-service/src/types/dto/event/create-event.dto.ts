@@ -8,7 +8,10 @@ import {
     IsOptional,
 } from 'class-validator';
 
-// dto for POST /events
+/**
+ * DTO for creating a new event (POST /events).
+ * Validates required fields and date formats.
+ */
 export class CreateEventDto {
     @IsNotEmpty()
     @Length(3, 100)

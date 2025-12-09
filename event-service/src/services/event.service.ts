@@ -4,15 +4,23 @@ import type { EventModel } from "../database/models/event.model";
 import mongo from "../database/mongo";
 import { ObjectId, Collection, WithId, DeleteResult } from "mongodb";
 
+/**
+ * Service layer for event operations.
+ * Handles all database interactions for events.
+ */
 export const eventService = {
-    // avoid using mongo.db before connect()
     get collection(): Collection<EventModel> {
         if (!mongo.db) throw new Error("Mongo DB is not initialized");
         return mongo.db.collection<EventModel>("events");
     },
 
+    /**
+     * Creates a new event with the provided data.
+     * Converts date strings to Date objects and initializes voting options.
+     */
     async create(data: CreateEventDto): Promise<WithId<EventModel>> {
         const doc: Partial<EventModel> = {
+            _id: new ObjectId(),
             title: data.title,
             description: data.description,
             creatorId: new ObjectId(data.creatorId),
@@ -23,21 +31,30 @@ export const eventService = {
             updatedAt: new Date()
         };
 
-        const result = await this.collection.insertOne(doc as any);
-        const inserted = await this.collection.findOne({ _id: result.insertedId });
-        if (!inserted) throw new Error("Failed to fetch inserted event");
-        return inserted as WithId<EventModel>;
+        await this.collection.insertOne(doc as any);
+        return doc as WithId<EventModel>;
     },
 
+    /**
+     * Retrieves all events, sorted by creation date (newest first).
+     */
     async getAll(): Promise<WithId<EventModel>[]> {
         return this.collection.find().sort({ createdAt: -1 }).toArray();
     },
 
+    /**
+     * Retrieves a single event by ID.
+     * Returns null if ID is invalid or event not found.
+     */
     async getById(id: string): Promise<WithId<EventModel> | null> {
         if (!ObjectId.isValid(id)) return null;
         return this.collection.findOne({_id: new ObjectId(id)});
     },
 
+    /**
+     * Updates an existing event with partial data.
+     * Only updates fields that are provided in the DTO.
+     */
     async update(id: string, data: UpdateEventDto): Promise<WithId<EventModel> | null> {
         if (!ObjectId.isValid(id)) return null;
 
@@ -56,6 +73,10 @@ export const eventService = {
         return result.value ?? null;    
     },
 
+    /**
+     * Deletes an event by ID.
+     * Returns deletion result or { deletedCount: 0 } for invalid IDs.
+     */
     async delete(id: string): Promise<DeleteResult | { deletedCount: 0 }> {
         if (!ObjectId.isValid(id)) return { deletedCount: 0 };
         return this.collection.deleteOne({_id: new ObjectId(id)});

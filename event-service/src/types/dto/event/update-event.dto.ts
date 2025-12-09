@@ -8,7 +8,10 @@ import {
     IsMongoId,
 } from 'class-validator';
 
-// dto for PUT /events/:id
+/**
+ * DTO for updating an existing event (PUT /events/:id).
+ * All fields are optional - only provided fields will be updated.
+ */
 export class UpdateEventDto {    
     @IsOptional()
     @IsNotEmpty() 

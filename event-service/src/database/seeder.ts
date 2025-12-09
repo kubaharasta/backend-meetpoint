@@ -3,6 +3,10 @@ import { ObjectId } from 'mongodb';
 import mongo from './mongo';
 import type { EventModel } from './models/event.model';
 
+/**
+ * Database seeder for populating initial test data.
+ * Can be run via CLI or programmatically.
+ */
 class MeetPointSeeder {
     async connect(){
         try {
@@ -19,18 +23,21 @@ class MeetPointSeeder {
         console.log('👋 Disconnected from MongoDB');
     }
 
+    /**
+     * Clears all documents from specified collections.
+     */
     async clearCollections(): Promise<void> {
         try {
             if (!mongo.db) {
                 throw new Error('Database connection not initialized');
             }
 
-            const collections = ['events']; // add other collection names
+            const collections = ['events'];
 
             for (const collectionName of collections) {
                 const collection = mongo.db.collection(collectionName);
                 const result = await collection.deleteMany({});
-                console.log(`🗑️  Cleared ${result.deletedCount} documents from ${collectionName}`);
+                console.log(`✅ Cleared ${result.deletedCount} documents from ${collectionName}`);
             }
         } catch (error) {
             console.error('❌ Error clearing collections:', error);
@@ -38,6 +45,9 @@ class MeetPointSeeder {
         }
     }
 
+    /**
+     * Seeds the events collection with initial test data.
+     */
     async seedEvents(): Promise<void> {
         try {
             if (!mongo.db) {
@@ -123,46 +133,11 @@ class MeetPointSeeder {
             throw error;
         }
     }
-    /*
-    async seedUsers(): Promise<void> {
-        try {
-            if (!mongo.db) {
-                throw new Error('Database connection not initialized');
-            }
-
-            const usersCollection = mongo.db.collection('users');
-
-            const users = [
-        
-            ];
-
-            const result = await usersCollection.insertMany(users);
-            console.log(`✅ Seeded ${result.insertedCount} users`);
-        } catch (error) {
-            console.error('❌ Error seeding users:', error);
-            throw error;
-        }
-    }
-    async seedGroups(): Promise<void> {
-        try {
-            if (!mongo.db) {
-                throw new Error('Database connection not initialized');
-            }
-
-            const groupsCollection = mongo.db.collection('groups');
-
-            const groups = [
-        
-            ];
-
-            const result = await groupsCollection.insertMany(groups);
-            console.log(`✅ Seeded ${result.insertedCount} groups`);
-        } catch (error) {
-            console.error('❌ Error seeding groups:', error);
-            throw error;
-        }
-    }
-    */
+    
+    /**
+     * Main seeding method that orchestrates the seeding process.
+     * @param clearExisting - Whether to clear collections before seeding
+     */
     async seed(clearExisting: boolean = true): Promise<void> {
         try {
             console.log('🚀 Starting database seeding...');
@@ -174,8 +149,6 @@ class MeetPointSeeder {
             }
 
             await this.seedEvents();
-            // await this.seedUsers();
-            // await this.seedGroups();
 
             console.log('🎉 Database seeding completed successfully!');
         } catch (error) {
@@ -187,7 +160,10 @@ class MeetPointSeeder {
     }
 }
 
-// CLI execution
+/**
+ * CLI entry point for running the seeder.
+ * Supports --clear, --no-clear, and --clear-only flags.
+ */
 async function main() {
     const seeder = new MeetPointSeeder();
 
@@ -196,7 +172,6 @@ async function main() {
         const noClear = process.argv.includes('--no-clear') || process.argv.includes('-n');
         const clearOnly = process.argv.includes('--clear-only') || process.argv.includes('-C');
 
-        // Default behavior: don't clear unless explicitly requested
         const clearExisting = shouldClear && !noClear;
 
         if (clearOnly) {
@@ -213,12 +188,6 @@ async function main() {
         console.error('Fatal error:', error);
         return 1;
     }
-}
-
-// CLI execution - Run if this file is executed directly
-// Check if this module is being run directly
-if (typeof require !== "undefined" && require.main === module) {
-    main().then(code => process.exit(code));
 }
 
 // Export for programmatic use

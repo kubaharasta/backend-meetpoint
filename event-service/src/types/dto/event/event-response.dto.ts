@@ -10,7 +10,10 @@ import {
     Type
 } from 'class-transformer';
 
-// dto for GET /events/:id
+/**
+ * Response DTOs for event endpoints.
+ * Transforms MongoDB ObjectIds to strings and Date objects to ISO strings.
+ */
 export class VoteResponseDto {
     @Expose()
     @Transform(({ obj }) => obj.userId?.toString(), { toClassOnly: true })
@@ -54,16 +57,15 @@ export class VotingClosedResponseDto {
 }
 
 export class EventResponseDto {
-    // map MongoDB _id -> id string
+    /**
+     * Transforms MongoDB _id (ObjectId) to id (string) for API responses.
+     */
     @Transform(({ obj }) => {
-        // Transform _id (ObjectId) to id (string)
         const idValue = obj._id || obj.id;
         if (!idValue) return undefined;
-        // Handle ObjectId
         if (idValue.toString && typeof idValue.toString === 'function') {
             return idValue.toString();
         }
-        // Handle string
         return String(idValue);
     }, { toClassOnly: true })
     @Expose()
