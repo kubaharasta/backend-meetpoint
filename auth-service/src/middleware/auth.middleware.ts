@@ -13,7 +13,6 @@ export const authenticate = async (
     next: NextFunction
 ) => {
     try {
-        // Extract token from Authorization header
         const authHeader = req.headers.authorization;
         if (!authHeader || !authHeader.startsWith('Bearer ')) {
             throw new ApiError('Unauthorized', 'No token provided', 401);
@@ -21,13 +20,10 @@ export const authenticate = async (
 
         const token = authHeader.replace('Bearer ', '');
 
-        // Validate token with Keycloak
         const decodedToken = await keycloakService.validateToken(token);
         const userInfo = keycloakService.getUserInfo(decodedToken);
 
-        // Attach user info to request
         (req as any).user = userInfo;
-
         next();
     } catch (error) {
         if (error instanceof ApiError) {

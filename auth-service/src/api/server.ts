@@ -8,7 +8,7 @@ import setupSwagger from "../utils/swagger";
 
 export const server = express();
 
-// CORS middleware
+// CORS configuration
 server.use((req, res, next) => {
     const origin = Config.cors.origin;
     if (origin === '*') {
@@ -28,26 +28,23 @@ server.use((req, res, next) => {
     next();
 });
 
-// Middleware to parse JSON and URL-encoded data
+// Request body parsing
 server.use(express.json());
 server.use(express.urlencoded({extended: true}));
 
-// Homepage
+// Routes
 server.get("/", homepageController.homepage);
 
-// Auth endpoints
 const authController = new AuthController();
 server.post("/auth/validate", authController.validateToken);
 server.get("/auth/me", authenticate, authController.getCurrentUser);
 
-// Status
 server.get("/status", (_req, res) => res.status(200).json({status: "OK"}));
 
 setupSwagger(server);
 
-// Middleware: Error handling
+// Error handling middleware
 server.use(apiErrorHandler);
-
 server.use((_req, res) => res.status(404).json({ message: "Not Found" }));
 
 

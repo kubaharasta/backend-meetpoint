@@ -7,12 +7,18 @@ import {keycloakService} from "../../../services/keycloak.service";
 import {plainToInstance} from "class-transformer";
 import {ApiError} from "../../../types/api.error";
 
+/**
+ * Controller handling authentication endpoints.
+ * Validates JWT tokens and returns user information.
+ */
 export class AuthController {
-
-    // POST /auth/validate - validate a JWT token and return user info
+    /**
+     * Validates a JWT token and returns user information.
+     * POST /auth/validate
+     */
     async validateToken(req: Request, res: Response) {
         const dto = await validateBody(req, ValidateTokenDto);
-        
+
         try {
             const decodedToken = await keycloakService.validateToken(dto.token);
             const userInfo = keycloakService.getUserInfo(decodedToken);
@@ -40,7 +46,10 @@ export class AuthController {
         }
     }
     
-    // GET /auth/me - get current user info from token in authorization header
+    /**
+     * Returns current user information from authenticated request.
+     * GET /auth/me (requires authentication middleware)
+     */
     async getCurrentUser(req: Request, res: Response) {
         const user = (req as any).user;
         

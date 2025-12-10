@@ -1,9 +1,8 @@
+import * as dotenv from 'dotenv';
+dotenv.config();
+
 export const Config = {
     port: parseInt(process.env.PORT || '3000', 10),
-    mongo: {
-        url: process.env.MONGO_URL || 'mongodb://localhost:27017/',
-        dbName: process.env.MONGO_DB_NAME || 'auth_service'
-    },
     cors: {
         origin: process.env.CORS_ORIGIN || '*'
     },

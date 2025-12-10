@@ -1,3 +1,7 @@
+/**
+ * Custom error class for API errors with HTTP status codes.
+ * Used by error middleware to return appropriate HTTP responses.
+ */
 export class ApiError extends Error {
     public statusCode: number;
 

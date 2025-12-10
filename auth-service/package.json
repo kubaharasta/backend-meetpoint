@@ -5,9 +5,7 @@
   "scripts": {
     "start": "vite-node src/app.ts",
     "build": "tsc",
-    "test": "vitest",
-    "seed": "vite-node src/scripts/run-seeder.ts",
-    "seed:clear": "vite-node src/scripts/run-seeder.ts --clear"
+    "test": "vitest"
   },
   "author": "",
   "license": "ISC",
@@ -21,7 +19,6 @@
     "js-yaml": "^4.1.0",
     "jsonwebtoken": "^9.0.2",
     "jwks-rsa": "^3.1.0",
-    "mongodb": "^6.19.0",
     "reflect-metadata": "^0.2.2",
     "supertest": "^7.0.0",
     "swagger-jsdoc": "^6.2.8",
@@ -29,7 +26,6 @@
     "vite-node": "^2.1.1"
   },
   "devDependencies": {
-    "@types/cors": "^2.8.17",
     "@types/jsonwebtoken": "^9.0.6",
     "@types/node": "^22.7.4",
     "@types/swagger-ui-express": "^4.1.3",

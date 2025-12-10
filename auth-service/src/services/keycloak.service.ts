@@ -1,6 +1,6 @@
 import { Config } from "../../config";
-import jwt from 'jsonwebtoken';
-import jwksClient from 'jwks-rsa';
+import * as jwt from 'jsonwebtoken';
+const jwksClient = require('jwks-rsa');
 import { ApiError } from "../types/api.error";
 
 // JWKS client for fetching Keycloak public keys
@@ -10,7 +10,9 @@ const client = jwksClient({
     cacheMaxAge: 86400000, // 24 hours
 });
 
-// Get signing key from JWKS
+/**
+ * Retrieves the public key for JWT verification from Keycloak JWKS endpoint.
+ */
 function getKey(header: jwt.JwtHeader, callback: jwt.SigningKeyCallback) {
     client.getSigningKey(header.kid, (err, key) => {
         if (err) {
@@ -22,8 +24,11 @@ function getKey(header: jwt.JwtHeader, callback: jwt.SigningKeyCallback) {
     });
 }
 
+/**
+ * Structure of decoded JWT token from Keycloak.
+ */
 export interface DecodedToken {
-    sub: string; // User ID
+    sub: string;
     email?: string;
     preferred_username?: string;
     name?: string;
@@ -39,12 +44,15 @@ export interface DecodedToken {
     iat: number;
 }
 
+/**
+ * Service for Keycloak JWT token validation and user information extraction.
+ */
 export const keycloakService = {
     /**
-     * Validate JWT token from Keycloak
+     * Validates JWT token from Keycloak by verifying signature and issuer.
      * @param token JWT token string
      * @returns Decoded token payload
-     * @throws ApiError if token is invalid
+     * @throws ApiError if token is invalid or expired
      */
     async validateToken(token: string): Promise<DecodedToken> {
         return new Promise((resolve, reject) => {
@@ -68,7 +76,7 @@ export const keycloakService = {
     },
 
     /**
-     * Extract user roles from token
+     * Extracts user roles from decoded token (realm roles + client roles).
      * @param token Decoded token
      * @returns Array of user roles
      */
@@ -79,9 +87,9 @@ export const keycloakService = {
     },
 
     /**
-     * Get user info from token
+     * Extracts user information from decoded token.
      * @param token Decoded token
-     * @returns User info object
+     * @returns User info object with id, email, username, name, and roles
      */
     getUserInfo(token: DecodedToken) {
         return {
