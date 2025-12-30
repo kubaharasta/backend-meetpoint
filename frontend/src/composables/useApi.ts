@@ -4,7 +4,7 @@ import { useAuth } from './useAuth';
 const API_BASE_URLS = {
   events: 'http://localhost:5001',
   groups: 'http://localhost:5002',
-  auth: 'http://localhost:5003'
+  users: 'http://localhost:5003'
 };
 
 export function useApi() {
@@ -17,10 +17,18 @@ export function useApi() {
         Authorization: `Bearer ${state.accessToken}`
       };
     }
+    // Fallback to localStorage if accessToken is not in reactive state (e.g., after refresh)
+    const storedToken = localStorage.getItem('access_token');
+    if (storedToken && !state.accessToken) {
+      state.accessToken = storedToken;
+      return {
+        Authorization: `Bearer ${storedToken}`
+      };
+    }
     return {};
   };
 
-  const apiCall = async (service: 'events' | 'groups' | 'auth', endpoint: string, options: any = {}) => {
+  const apiCall = async (service: 'events' | 'groups' | 'users', endpoint: string, options: any = {}) => {
     const baseURL = API_BASE_URLS[service];
     const url = `${baseURL}${endpoint}`;
     
@@ -69,10 +77,13 @@ export function useApi() {
     updateGroup: (id: string, data: any) => apiCall('groups', `/groups/${id}`, { method: 'PUT', data }),
     deleteGroup: (id: string) => apiCall('groups', `/groups/${id}`, { method: 'DELETE' }),
     
-    validateToken: () => apiCall('auth', '/auth/validate-token', { 
-      method: 'POST', 
-      data: { token: state.accessToken } 
-    })
+    getUsers: () => apiCall('users', '/users'),
+    getUser: (id: string) => apiCall('users', `/users/${id}`),
+    createUser: (data: any) => apiCall('users', '/users', { method: 'POST', data }),
+    updateUser: (id: string, data: any) => apiCall('users', `/users/${id}`, { method: 'PUT', data }),
+    deleteUser: (id: string) => apiCall('users', `/users/${id}`, { method: 'DELETE' }),
+    
+    getCurrentUser: () => apiCall('users', '/auth/me')
   };
 }
 

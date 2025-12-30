@@ -1,11 +1,12 @@
 import {NextFunction, Request, Response} from "express";
 import {ApiError} from "../types/api.error";
 import {keycloakService} from "../services/keycloak.service";
+import {userService} from "../services/user.service";
 
 /**
- * Express middleware to authenticate requests using Keycloak JWT tokens
- * Extracts token from Authorization header and validates it
- * Attaches user info to req.user
+ * Express middleware to authenticate requests using Keycloak JWT tokens.
+ * Extracts token from Authorization header, validates it, and synchronizes user with database.
+ * Attaches user info to req.user (both from Keycloak and database).
  */
 export const authenticate = async (
     req: Request,
@@ -21,9 +22,27 @@ export const authenticate = async (
         const token = authHeader.replace('Bearer ', '');
 
         const decodedToken = await keycloakService.validateToken(token);
-        const userInfo = keycloakService.getUserInfo(decodedToken);
+        const keycloakUserInfo = keycloakService.getUserInfo(decodedToken);
 
-        (req as any).user = userInfo;
+        // Synchronize user with database (create or update)
+        const dbUser = await userService.createOrUpdateByKeycloakId(
+            keycloakUserInfo.id,
+            {
+                keycloakId: keycloakUserInfo.id,
+                email: keycloakUserInfo.email,
+                username: keycloakUserInfo.username,
+                firstName: keycloakUserInfo.givenName,
+                lastName: keycloakUserInfo.familyName,
+                name: keycloakUserInfo.name
+            }
+        );
+
+        // Attach both Keycloak info and database user to request
+        (req as any).user = {
+            ...keycloakUserInfo,
+            dbId: dbUser._id.toString(),
+            dbUser: dbUser
+        };
         next();
     } catch (error) {
         if (error instanceof ApiError) {

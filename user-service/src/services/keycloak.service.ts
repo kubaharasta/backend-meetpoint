@@ -56,20 +56,55 @@ export const keycloakService = {
      */
     async validateToken(token: string): Promise<DecodedToken> {
         return new Promise((resolve, reject) => {
+            // Decode token first to get issuer
+            const decoded = jwt.decode(token, { complete: true }) as any;
+            if (!decoded || !decoded.payload) {
+                reject(new ApiError('Unauthorized', 'Invalid token format', 401));
+                return;
+            }
+            
+            const tokenIssuer = decoded.payload.iss;
+            // Accept both localhost and keycloak issuer
+            const validIssuers = [
+                `http://localhost:8080/realms/${Config.keycloak.realm}`,
+                `http://keycloak:8080/realms/${Config.keycloak.realm}`
+            ];
+            
+            // Use token's issuer if valid, otherwise try localhost first
+            const verifyIssuer = validIssuers.includes(tokenIssuer) ? tokenIssuer : validIssuers[0];
+            
             jwt.verify(
                 token,
                 getKey,
                 {
-                    audience: Config.keycloak.clientId,
-                    issuer: `${Config.keycloak.baseUrl}/realms/${Config.keycloak.realm}`,
+                    issuer: verifyIssuer,
                     algorithms: ['RS256'],
                 },
-                (err, decoded) => {
+                (err, verifiedDecoded: any) => {
                     if (err) {
-                        reject(new ApiError('Unauthorized', 'Invalid or expired token', 401));
+                        // If verification fails, try the other issuer
+                        if (verifyIssuer !== validIssuers[0] && err.name === 'JsonWebTokenError' && err.message.includes('issuer')) {
+                            jwt.verify(
+                                token,
+                                getKey,
+                                {
+                                    issuer: validIssuers[0],
+                                    algorithms: ['RS256'],
+                                },
+                                (err2, verifiedDecoded2: any) => {
+                                    if (err2) {
+                                        reject(new ApiError('Unauthorized', `Invalid token: ${err2.message}`, 401));
+                                        return;
+                                    }
+                                    resolve(verifiedDecoded2 as DecodedToken);
+                                }
+                            );
+                            return;
+                        }
+                        reject(new ApiError('Unauthorized', `Invalid token: ${err.message}`, 401));
                         return;
                     }
-                    resolve(decoded as DecodedToken);
+                    resolve(verifiedDecoded as DecodedToken);
                 }
             );
         });

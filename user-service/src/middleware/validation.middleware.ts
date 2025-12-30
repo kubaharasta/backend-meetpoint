@@ -23,6 +23,16 @@ async function validateData<T>(data: any, type: new () => T): Promise<T> {
     return instance;
 }
 
+/**
+ * Validates request body against a DTO class.
+ */
 export async function validateBody<T>(req: Request, type: new () => T): Promise<T> {
     return (await validateData(req.body, type)) as T;
+}
+
+/**
+ * Validates request parameters against a DTO class.
+ */
+export async function validateParams<T>(req: Request, type: new () => T): Promise<T> {
+    return (await validateData(req.params, type)) as T;
 }

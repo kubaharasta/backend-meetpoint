@@ -1,4 +1,3 @@
-version: '3.8'
 
 services:
   mongo:
@@ -63,22 +62,23 @@ services:
     networks:
       - app-net
 
-  auth-service:
+  user-service:
     build:
-      context: ./auth-service
+      context: ./user-service
       dockerfile: Dockerfile
     ports:
       - "5003:3000"
     environment:
       - PORT=3000
       - MONGO_URL=mongodb://mongo:27017/
-      - MONGO_DB_NAME=auth_service
-      - KEYCLOAK_URL=http://keycloak:8080
+      - MONGO_DB_NAME=user_service
+      - KEYCLOAK_BASE_URL=http://keycloak:8080
       - KEYCLOAK_REALM=meetpoint
-      - KEYCLOAK_CLIENT_ID=auth-service
+      - KEYCLOAK_CLIENT_ID=user-service
       - CORS_ORIGIN=*
     depends_on:
       - mongo
+      - keycloak
     networks:
       - app-net
 

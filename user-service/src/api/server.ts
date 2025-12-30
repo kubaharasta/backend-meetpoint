@@ -1,5 +1,5 @@
 import {homepageController} from "./controllers/homepage/homepage.controller";
-import {AuthController} from "./controllers/auth/auth.controller";
+import {UserController} from "./controllers/user/user.controller";
 import {apiErrorHandler} from "../middleware/error.middleware";
 import {authenticate} from "../middleware/auth.middleware";
 import { Config } from "../../config";
@@ -35,9 +35,18 @@ server.use(express.urlencoded({extended: true}));
 // Routes
 server.get("/", homepageController.homepage);
 
-const authController = new AuthController();
-server.post("/auth/validate", authController.validateToken);
-server.get("/auth/me", authenticate, authController.getCurrentUser);
+const userController = new UserController();
+// Auth endpoints (for backward compatibility)
+server.get("/auth/me", authenticate, userController.getCurrentUser);
+
+// User CRUD endpoints
+server.get("/users", authenticate, userController.getAll);
+server.get("/users/:id", authenticate, userController.getById);
+server.get("/users/keycloak/:keycloakId", authenticate, userController.getByKeycloakId);
+server.post("/users", authenticate, userController.create);
+server.post("/users/sync", authenticate, userController.syncCurrentUser);
+server.put("/users/:id", authenticate, userController.update);
+server.delete("/users/:id", authenticate, userController.delete);
 
 server.get("/status", (_req, res) => res.status(200).json({status: "OK"}));
 

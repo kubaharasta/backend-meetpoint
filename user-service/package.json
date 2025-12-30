@@ -1,5 +1,5 @@
 {
-  "name": "auth-service",
+  "name": "user-service",
   "version": "1.0.0",
   "main": "src/app.ts",
   "scripts": {
@@ -19,6 +19,7 @@
     "js-yaml": "^4.1.0",
     "jsonwebtoken": "^9.0.2",
     "jwks-rsa": "^3.1.0",
+    "mongodb": "^6.3.0",
     "reflect-metadata": "^0.2.2",
     "supertest": "^7.0.0",
     "swagger-jsdoc": "^6.2.8",
