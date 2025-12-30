@@ -1,22 +1,25 @@
 <template>
   <div class="home">
     <header class="header">
-      <h1>MeetPoint - Event Planning</h1>
-      <div class="user-info" v-if="auth.state.authenticated">
-        <span>Přihlášen jako: {{ auth.getUsername() || 'Neznámý' }}</span>
-        <button @click="logout" class="btn btn-secondary">Odhlásit se</button>
-      </div>
-      <div v-else>
-        <button @click="login" class="btn btn-primary">Přihlásit se</button>
+      <div class="header-content">
+        <h1>MeetPoint - Event Planning</h1>
+        <div class="user-info" v-if="auth.state.authenticated">
+          <span>Přihlášen jako: {{ auth.getUsername() || 'Neznámý' }}</span>
+          <button @click="logout" class="btn btn-secondary">Odhlásit se</button>
+        </div>
+        <div v-else>
+          <button @click="login" class="btn btn-primary">Přihlásit se</button>
+        </div>
       </div>
     </header>
 
     <main class="main">
-      <div v-if="!auth.state.authenticated" class="login-prompt">
-        <p>Pro zobrazení akcí a skupin se prosím přihlaste.</p>
-      </div>
+      <div class="main-wrapper">
+        <div v-if="!auth.state.authenticated" class="login-prompt">
+          <p>Pro zobrazení akcí a skupin se prosím přihlaste.</p>
+        </div>
 
-      <div v-else class="content">
+        <div v-else class="content">
         <div class="tabs-header">
           <div class="tabs">
             <button 
@@ -116,6 +119,7 @@
               </div>
             </div>
           </div>
+        </div>
         </div>
       </div>
     </main>
@@ -551,11 +555,17 @@ onMounted(async () => {
 .header {
   background: #2c3e50;
   color: white;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.header-content {
+  max-width: 1200px;
+  width: 100%;
+  margin: 0 auto;
   padding: 1rem 2rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
 }
 
 .header h1 {
@@ -619,10 +629,15 @@ onMounted(async () => {
 
 .main {
   flex: 1;
-  padding: 2rem;
-  max-width: 1200px;
   width: 100%;
+  padding: 2rem 0;
+}
+
+.main-wrapper {
+  max-width: 1200px;
   margin: 0 auto;
+  padding: 0 2rem;
+  width: 100%;
 }
 
 .login-prompt {
