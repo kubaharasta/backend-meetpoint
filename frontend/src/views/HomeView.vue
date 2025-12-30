@@ -1,11 +1,31 @@
 <template>
-  <div class="home">
+  <div class="home" @click="showUserMenu = false">
     <header class="header">
       <div class="header-content">
         <h1>MeetPoint - Event Planning</h1>
         <div class="user-info" v-if="auth.state.authenticated">
-          <span>Přihlášen jako: {{ auth.getUsername() || 'Neznámý' }}</span>
-          <button @click="logout" class="btn btn-secondary">Odhlásit se</button>
+          <div class="user-menu" @click.stop="toggleUserMenu">
+            <span class="username">
+              👤 {{ auth.getUserName() || auth.getUsername() || 'Uživatel' }}
+              <span class="dropdown-arrow" :class="{ open: showUserMenu }">▾</span>
+            </span>
+            <div v-if="showUserMenu" class="user-dropdown" @click.stop>
+              <div class="dropdown-item" @click="showProfileModal = true; showUserMenu = false">
+                <span>📋</span> Profil
+              </div>
+              <a 
+                :href="auth.getAccountConsoleUrl() || '#'" 
+                target="_blank"
+                class="dropdown-item"
+                @click="showUserMenu = false"
+              >
+                <span>⚙️</span> Správa profilu
+              </a>
+              <div class="dropdown-item logout" @click="logout">
+                <span>🚪</span> Odhlásit se
+              </div>
+            </div>
+          </div>
         </div>
         <div v-else>
           <button @click="login" class="btn btn-primary">Přihlásit se</button>
@@ -204,6 +224,36 @@
       </div>
     </div>
 
+    <!-- Profile Modal -->
+    <div v-if="showProfileModal" class="modal-overlay" @click="closeProfileModal">
+      <div class="modal-content" @click.stop>
+        <div class="modal-header">
+          <h2>Profil uživatele</h2>
+          <button @click="closeProfileModal" class="btn-close">×</button>
+        </div>
+        <div class="profile-content">
+          <div class="profile-info">
+            <div class="profile-item">
+              <strong>Uživatelské jméno:</strong>
+              <span>{{ auth.getUsername() || 'Neznámý' }}</span>
+            </div>
+            <div class="profile-item" v-if="auth.getUserEmail()">
+              <strong>Email:</strong>
+              <span>{{ auth.getUserEmail() }}</span>
+            </div>
+            <div class="profile-item" v-if="auth.getUserName()">
+              <strong>Jméno:</strong>
+              <span>{{ auth.getUserName() }}</span>
+            </div>
+            <div class="profile-item">
+              <strong>ID:</strong>
+              <span class="user-id">{{ auth.getUserId() }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Group Modal -->
     <div v-if="showGroupModal" class="modal-overlay" @click="closeGroupModal">
       <div class="modal-content" @click.stop>
@@ -245,7 +295,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import { useAuth } from '@/composables/useAuth';
 import { useApi } from '@/composables/useApi';
 
@@ -267,6 +317,10 @@ const eventForm = ref({
   deadline: '',
   dates: ['']
 });
+
+// Profile modal state
+const showProfileModal = ref(false);
+const showUserMenu = ref(false);
 
 // Group modal state
 const showGroupModal = ref(false);
@@ -448,6 +502,15 @@ const deleteEvent = async (eventId: string) => {
   }
 };
 
+// Profile modal functions
+const toggleUserMenu = () => {
+  showUserMenu.value = !showUserMenu.value;
+};
+
+const closeProfileModal = () => {
+  showProfileModal.value = false;
+};
+
 // Group modal functions
 const openGroupModal = (group?: any) => {
   if (group) {
@@ -526,6 +589,14 @@ const deleteGroup = async (groupId: string) => {
   }
 };
 
+// Close user menu when clicking outside
+const handleClickOutside = (event: MouseEvent) => {
+  const target = event.target as HTMLElement;
+  if (!target.closest('.user-menu')) {
+    showUserMenu.value = false;
+  }
+};
+
 onMounted(async () => {
   try {
     await auth.init();
@@ -536,6 +607,13 @@ onMounted(async () => {
     console.error('Auth initialization failed:', err);
     error.value = `Chyba při inicializaci: ${err instanceof Error ? err.message : 'Neznámá chyba'}`;
   }
+  
+  // Add click listener to close menu when clicking outside
+  document.addEventListener('click', handleClickOutside);
+});
+
+onUnmounted(() => {
+  document.removeEventListener('click', handleClickOutside);
 });
 </script>
 
@@ -576,6 +654,84 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 1rem;
+  position: relative;
+}
+
+.user-menu {
+  position: relative;
+}
+
+.username {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+  transition: background 0.2s;
+  user-select: none;
+  color: white;
+}
+
+.username:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dropdown-arrow {
+  font-size: 0.8rem;
+  transition: transform 0.2s;
+  display: inline-block;
+  margin-left: 0.25rem;
+}
+
+.dropdown-arrow.open {
+  transform: rotate(180deg);
+}
+
+.user-dropdown {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  margin-top: 0.5rem;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  min-width: 200px;
+  z-index: 1000;
+  overflow: hidden;
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  color: #2c3e50;
+  text-decoration: none;
+  transition: background 0.2s;
+  border: none;
+  background: none;
+  width: 100%;
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+.dropdown-item:hover {
+  background: #f5f5f5;
+}
+
+.dropdown-item.logout {
+  color: #e74c3c;
+  border-top: 1px solid #ecf0f1;
+}
+
+.dropdown-item.logout:hover {
+  background: #fee;
+}
+
+.dropdown-item span:first-child {
+  font-size: 1.1rem;
 }
 
 .btn {
@@ -893,5 +1049,39 @@ onMounted(async () => {
   margin-top: 2rem;
   padding-top: 1.5rem;
   border-top: 1px solid #ecf0f1;
+}
+
+.profile-content {
+  padding: 1.5rem;
+}
+
+.profile-info {
+  margin-bottom: 2rem;
+}
+
+.profile-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid #ecf0f1;
+}
+
+.profile-item:last-child {
+  border-bottom: none;
+}
+
+.profile-item strong {
+  color: #2c3e50;
+  min-width: 120px;
+}
+
+.profile-item span {
+  color: #7f8c8d;
+  text-align: right;
+}
+
+.user-id {
+  font-family: monospace;
+  font-size: 0.85rem;
 }
 </style>

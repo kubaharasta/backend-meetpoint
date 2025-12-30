@@ -292,8 +292,25 @@ export function useAuth() {
         return state.user?.['sub'] || null;
     };
 
+    const getUserEmail = () => {
+        return state.user?.['email'] || null;
+    };
+
+    const getUserName = () => {
+        return state.user?.['name'] || null;
+    };
+
     const getUserRoles = () => {
         return state.user?.['resource_access']?.[config.keycloak.clientId]?.roles ?? []
+    }
+
+    // Get Keycloak Account Console URL for user profile management
+    const getAccountConsoleUrl = () => {
+        if (!state.accessToken) return null;
+        // Keycloak Account Console URL with redirect back to app
+        const accountUrl = `${config.keycloak.baseUrl}/realms/${config.keycloak.realm}/account`;
+        const redirectUri = encodeURIComponent(window.location.origin);
+        return `${accountUrl}?referrer=${config.keycloak.clientId}&referrer_uri=${redirectUri}`;
     }
 
     // Logout - clear local state and redirect to Keycloak logout
@@ -362,6 +379,9 @@ export function useAuth() {
         authorizedRequest,
         getUsername,
         getUserId,
-        getUserRoles
+        getUserEmail,
+        getUserName,
+        getUserRoles,
+        getAccountConsoleUrl
     };
 }
