@@ -23,7 +23,7 @@ export const eventService = {
             _id: new ObjectId(),
             title: data.title,
             description: data.description,
-            creatorId: new ObjectId(data.creatorId),
+            creatorId: data.creatorId, // Store as string (Keycloak UUID)
             groupId: new ObjectId(data.groupId),
             deadline: data.deadline ? new Date(data.deadline) : undefined,
             options: (data.dates || []).map(d => ({ date: new Date(d), votes: [] })),
@@ -63,6 +63,8 @@ export const eventService = {
         if (data.description !== undefined) set.description = data.description;
         if (data.deadline !== undefined) set.deadline = new Date(data.deadline);
         if (data.dates !== undefined) set.options = data.dates.map(d => ({ date: new Date(d), votes: [] }));
+        if (data.creatorId !== undefined) set.creatorId = data.creatorId;
+        if (data.groupId !== undefined) set.groupId = new ObjectId(data.groupId);
         set.updatedAt = new Date();
 
         const result = await this.collection.findOneAndUpdate(

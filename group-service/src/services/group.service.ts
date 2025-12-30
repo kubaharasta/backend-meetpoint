@@ -23,7 +23,7 @@ export const groupService = {
             _id: new ObjectId(),
             name: data.name,
             description: data.description,
-            creatorId: new ObjectId(data.creatorId),
+            creatorId: data.creatorId, // Store as string (Keycloak UUID)
             members: (data.members || []).map(id => new ObjectId(id)),
             createdAt: new Date(),
             updatedAt: new Date()
@@ -60,6 +60,7 @@ export const groupService = {
         if (data.name !== undefined) set.name = data.name;
         if (data.description !== undefined) set.description = data.description;
         if (data.members !== undefined) set.members = data.members.map(id => new ObjectId(id));
+        if (data.creatorId !== undefined) set.creatorId = data.creatorId;
         set.updatedAt = new Date();
 
         const result = await this.collection.findOneAndUpdate(

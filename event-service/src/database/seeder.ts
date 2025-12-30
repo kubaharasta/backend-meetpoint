@@ -61,7 +61,7 @@ class MeetPointSeeder {
                     _id: new ObjectId(),
                     title: "Společná večeře",
                     description: "Jdeme do restaurace",
-                    creatorId: new ObjectId("a00000000000000000000001"),
+                    creatorId: "a0000000-0000-0000-0000-000000000001", // Keycloak UUID format
                     groupId: new ObjectId("b00000000000000000000001"),
                     deadline: new Date("2025-11-15T10:00:00Z"),
                     finalDate: new Date("2025-11-25T18:00:00Z"),
@@ -94,7 +94,7 @@ class MeetPointSeeder {
                     _id: new ObjectId(),
                     title: "Pivo",
                     description: "Jdeme na pivo",
-                    creatorId: new ObjectId("a00000000000000000000002"),
+                    creatorId: "a0000000-0000-0000-0000-000000000002", // Keycloak UUID format
                     groupId: new ObjectId("b00000000000000000000001"),
                     deadline: new Date("2025-11-18T10:00:00Z"),
                     finalDate: undefined,

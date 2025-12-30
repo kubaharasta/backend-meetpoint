@@ -61,7 +61,7 @@ class MeetPointSeeder {
             const groups: GroupModel[] = [
                 {
                     _id: new ObjectId(),
-                    creatorId: new ObjectId("a00000000000000000000001"),
+                    creatorId: "a0000000-0000-0000-0000-000000000001", // Keycloak UUID format
                     name: "Fitko",
                     description: "Naše pravidelné tréninky a srazy",
                     members: [
@@ -72,7 +72,7 @@ class MeetPointSeeder {
                 },
                 {
                     _id: new ObjectId(),
-                    creatorId: new ObjectId("a00000000000000000000001"),
+                    creatorId: "a0000000-0000-0000-0000-000000000001", // Keycloak UUID format
                     name: "Pivo",
                     description: "Hospodské akce a srazy",
                     members: [
@@ -85,7 +85,7 @@ class MeetPointSeeder {
                 },
                 {
                     _id: new ObjectId(),
-                    creatorId: new ObjectId("a00000000000000000000002"),
+                    creatorId: "a0000000-0000-0000-0000-000000000002", // Keycloak UUID format
                     name: "Výlety",
                     description: "Výlety a společné aktivity",
                     members: [],

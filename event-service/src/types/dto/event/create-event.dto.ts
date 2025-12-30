@@ -6,6 +6,7 @@ import {
     ArrayMinSize,
     IsMongoId,
     IsOptional,
+    IsString,
 } from 'class-validator';
 
 /**
@@ -18,7 +19,7 @@ export class CreateEventDto {
     title: string;
 
     @IsNotEmpty()
-    @IsMongoId()
+    @IsString()
     creatorId: string;
 
     @IsNotEmpty()

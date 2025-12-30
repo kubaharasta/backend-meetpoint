@@ -3,6 +3,7 @@ import {
     IsOptional,
     IsArray,
     IsMongoId,
+    IsString,
 } from 'class-validator';
 
 /**
@@ -22,5 +23,9 @@ export class UpdateGroupDto {
     @IsArray()
     @IsMongoId({ each: true })
     members?: string[];
+
+    @IsOptional()
+    @IsString()
+    creatorId?: string;
 }
 

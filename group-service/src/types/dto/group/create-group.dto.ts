@@ -4,6 +4,7 @@ import {
     IsArray,
     IsMongoId,
     IsOptional,
+    IsString,
 } from 'class-validator';
 
 /**
@@ -20,7 +21,7 @@ export class CreateGroupDto {
     description?: string;
 
     @IsNotEmpty()
-    @IsMongoId()
+    @IsString()
     creatorId: string;
 
     @IsOptional()

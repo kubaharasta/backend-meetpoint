@@ -20,7 +20,7 @@ export interface EventModel {
     _id: ObjectId;
     title: string;
     description?: string;
-    creatorId: ObjectId;
+    creatorId: string; // Keycloak user ID (UUID), not MongoDB ObjectId
     groupId: ObjectId;
     deadline?: Date;
     finalDate?: Date;

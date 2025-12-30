@@ -288,6 +288,10 @@ export function useAuth() {
         return state.user?.['preferred_username']
     };
 
+    const getUserId = () => {
+        return state.user?.['sub'] || null;
+    };
+
     const getUserRoles = () => {
         return state.user?.['resource_access']?.[config.keycloak.clientId]?.roles ?? []
     }
@@ -357,6 +361,7 @@ export function useAuth() {
         restoreSession,
         authorizedRequest,
         getUsername,
+        getUserId,
         getUserRoles
     };
 }

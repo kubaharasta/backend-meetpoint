@@ -4,8 +4,9 @@ import {
     IsDateString,
     IsArray,
     ArrayMinSize,
-    IsOptional,
     IsMongoId,
+    IsOptional,
+    IsString,
 } from 'class-validator';
 
 /**
@@ -35,4 +36,8 @@ export class UpdateEventDto {
     @IsOptional()
     @IsMongoId()
     groupId?: string;
+
+    @IsOptional()
+    @IsString()
+    creatorId?: string;
 }
