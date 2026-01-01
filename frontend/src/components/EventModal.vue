@@ -28,7 +28,7 @@
             placeholder="Popis akce..."
           ></textarea>
         </div>
-        <div class="form-group">
+        <div v-if="!selectedGroup" class="form-group">
           <label for="event-group">Skupina *</label>
           <select 
             id="event-group"
@@ -40,6 +40,12 @@
               {{ group.name }}
             </option>
           </select>
+        </div>
+        <div v-else class="form-group">
+          <label>Skupina</label>
+          <div class="selected-group-display">
+            <strong>{{ selectedGroup.name }}</strong>
+          </div>
         </div>
         <div class="form-group">
           <label for="event-deadline">Deadline hlasování</label>
@@ -86,6 +92,7 @@ const props = defineProps<{
   show: boolean;
   editingEvent: any;
   groups: any[];
+  selectedGroup?: any;
 }>();
 
 const emit = defineEmits<{
@@ -252,6 +259,14 @@ const handleSubmit = () => {
   resize: vertical;
 }
 
+.selected-group-display {
+  padding: 0.75rem;
+  background: var(--bg-tertiary, #f5f5f5);
+  border: 1px solid var(--border-color, #ecf0f1);
+  border-radius: 4px;
+  color: var(--text-primary, #2c3e50);
+}
+
 .date-input-row {
   display: flex;
   gap: 0.5rem;
@@ -272,37 +287,7 @@ const handleSubmit = () => {
   border-top: 1px solid #ecf0f1;
 }
 
-.btn {
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.9rem;
-  transition: background 0.2s;
-}
-
-.btn-primary {
-  background: #3498db;
-  color: white;
-}
-
-.btn-primary:hover {
-  background: #2980b9;
-}
-
-.btn-secondary {
-  background: #95a5a6;
-  color: white;
-}
-
-.btn-secondary:hover {
-  background: #7f8c8d;
-}
-
-.btn-small {
-  padding: 0.4rem 0.8rem;
-  font-size: 0.85rem;
-}
+/* Button styles are now global in main.css */
 
 .btn-icon {
   background: none;

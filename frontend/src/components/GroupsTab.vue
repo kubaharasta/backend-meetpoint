@@ -142,22 +142,6 @@ const formatDate = (dateString: string) => {
   color: var(--text-primary, #2c3e50);
 }
 
-.btn {
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.9rem;
-  transition: background 0.2s;
-}
-
-.btn-primary {
-  background: #3498db;
-  color: white;
-}
-
-.btn-primary:hover {
-  background: #2980b9;
-}
+/* Button styles are now global in main.css */
 </style>
 

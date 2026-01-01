@@ -1,0 +1,521 @@
+<template>
+  <div class="group-detail">
+    <div class="detail-header">
+      <button @click="$router.push('/')" class="btn btn-secondary">
+        ← Zpět
+      </button>
+      <div class="header-info">
+        <h1>{{ group?.name }}</h1>
+      </div>
+      <div class="header-actions">
+        <button @click="openGroupMembersModal" class="btn btn-secondary">
+          👥 Členové
+        </button>
+        <button @click="openEventModal()" class="btn btn-primary">
+          + Nová akce
+        </button>
+        <button 
+          v-if="isGroupCreator"
+          @click="openGroupModal" 
+          class="btn btn-secondary"
+        >
+          ✏️ Upravit
+        </button>
+        <button 
+          v-if="isGroupCreator"
+          @click="deleteGroup" 
+          class="btn btn-danger"
+        >
+          🗑️ Smazat
+        </button>
+      </div>
+    </div>
+
+    <p v-if="group?.description" class="group-description">{{ group.description }}</p>
+
+    <div class="events-section">
+      <h2>Akce</h2>
+      <div v-if="loading" class="loading">Načítání...</div>
+      <div v-else-if="error" class="error">{{ error }}</div>
+      <div v-else-if="events.length === 0" class="empty-events">
+        <p>Žádné akce. Vytvořte první akci pro tuto skupinu.</p>
+      </div>
+      <div v-else class="events-grid">
+        <div
+          v-for="(event, index) in orderedEvents"
+          :key="event.id"
+          class="event-card"
+          :class="{ 'dragging': draggedEventIndex === index, 'drag-over': draggedOverEventIndex === index }"
+          draggable="true"
+          @dragstart="handleDragStart($event, index)"
+          @dragover.prevent="handleDragOver($event, index)"
+          @drop="handleDrop($event, index)"
+          @dragend="handleDragEnd"
+        >
+          <div class="card-header">
+            <h3>{{ event.title }}</h3>
+          </div>
+          <div class="card-actions">
+            <button @click="openEventModal(event)" class="btn btn-secondary btn-sm">
+              ✏️ Upravit
+            </button>
+            <button @click="deleteEvent(event.id)" class="btn btn-danger btn-sm">
+              🗑️ Smazat
+            </button>
+          </div>
+          <p v-if="event.description" class="event-description">{{ event.description }}</p>
+          <div class="event-details">
+            <div v-if="event.deadline" class="detail-item">
+              <strong>Deadline:</strong> {{ formatDate(event.deadline) }}
+            </div>
+            <div v-if="event.finalDate" class="detail-item">
+              <strong>Finální datum:</strong> {{ formatDate(event.finalDate) }}
+            </div>
+            <div v-if="event.options && event.options.length > 0" class="detail-item">
+              <strong>Možné termíny:</strong> {{ event.options.length }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <GroupModal
+      :show="showGroupModal"
+      :editing-group="editingGroup"
+      @close="showGroupModal = false"
+      @save="handleSaveGroup"
+    />
+
+    <GroupMembersModal
+      :show="showGroupMembersModal"
+      :group="group"
+      @close="showGroupMembersModal = false"
+      @updated="handleGroupMembersUpdated"
+    />
+
+    <EventModal
+      :show="showEventModal"
+      :editing-event="editingEvent"
+      :groups="[group]"
+      :selected-group="group"
+      @close="showEventModal = false"
+      @save="handleSaveEvent"
+    />
+
+    <ConfirmModal
+      :show="showConfirmModal"
+      :title="confirmTitle"
+      :message="confirmMessage"
+      @confirm="handleConfirm"
+      @cancel="showConfirmModal = false"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import { useAuth } from '@/composables/useAuth';
+import { useApi } from '@/composables/useApi';
+import GroupModal from '@/components/GroupModal.vue';
+import GroupMembersModal from '@/components/GroupMembersModal.vue';
+import EventModal from '@/components/EventModal.vue';
+import ConfirmModal from '@/components/ConfirmModal.vue';
+
+const route = useRoute();
+const router = useRouter();
+const auth = useAuth();
+const api = useApi();
+
+const group = ref<any>(null);
+const events = ref<any[]>([]);
+const loading = ref(false);
+const error = ref<string | null>(null);
+
+// Drag and drop state for events
+const draggedEventIndex = ref<number | null>(null);
+const draggedOverEventIndex = ref<number | null>(null);
+const eventOrder = ref<string[]>([]);
+
+// Modal state
+const showGroupModal = ref(false);
+const editingGroup = ref<any>(null);
+const showGroupMembersModal = ref(false);
+const showEventModal = ref(false);
+const editingEvent = ref<any>(null);
+const showConfirmModal = ref(false);
+const confirmTitle = ref('Potvrdit smazání');
+const confirmMessage = ref('');
+const confirmAction = ref<(() => void) | null>(null);
+
+const isGroupCreator = computed(() => {
+  if (!group.value) return false;
+  const keycloakId = auth.getUserId();
+  return group.value.creatorId === keycloakId;
+});
+
+const orderedEvents = computed(() => {
+  if (eventOrder.value.length === 0) {
+    return events.value;
+  }
+  const ordered: any[] = [];
+  const eventsMap = new Map(events.value.map(e => [e.id, e]));
+  eventOrder.value.forEach(id => {
+    if (eventsMap.has(id)) {
+      ordered.push(eventsMap.get(id));
+    }
+  });
+  events.value.forEach(event => {
+    if (!eventOrder.value.includes(event.id)) {
+      ordered.push(event);
+      eventOrder.value.push(event.id);
+    }
+  });
+  return ordered;
+});
+
+const loadGroup = async () => {
+  const groupId = route.params.id as string;
+  try {
+    loading.value = true;
+    error.value = null;
+    group.value = await api.getGroup(groupId);
+  } catch (err: any) {
+    error.value = `Chyba při načítání skupiny: ${err.message}`;
+    console.error(err);
+  } finally {
+    loading.value = false;
+  }
+};
+
+const loadEvents = async () => {
+  try {
+    const allEvents = await api.getEvents();
+    if (group.value) {
+      events.value = allEvents.filter((e: any) => e.groupId === group.value.id);
+      updateEventOrder();
+    }
+  } catch (err: any) {
+    error.value = `Chyba při načítání akcí: ${err.message}`;
+    console.error(err);
+  }
+};
+
+const updateEventOrder = () => {
+  if (events.value.length > 0 && eventOrder.value.length === 0) {
+    eventOrder.value = events.value.map(e => e.id);
+  }
+};
+
+const openGroupMembersModal = () => {
+  showGroupMembersModal.value = true;
+};
+
+const openGroupModal = () => {
+  editingGroup.value = group.value;
+  showGroupModal.value = true;
+};
+
+const openEventModal = (event?: any) => {
+  editingEvent.value = event || null;
+  showEventModal.value = true;
+};
+
+const handleSaveGroup = async (groupData: any) => {
+  try {
+    loading.value = true;
+    error.value = null;
+    await api.updateGroup(group.value.id, groupData);
+    await loadGroup();
+    showGroupModal.value = false;
+  } catch (err: any) {
+    error.value = `Chyba při ukládání skupiny: ${err.response?.data?.message || err.message}`;
+    console.error(err);
+  } finally {
+    loading.value = false;
+  }
+};
+
+const handleSaveEvent = async (eventData: any) => {
+  try {
+    loading.value = true;
+    error.value = null;
+    const userId = auth.getUserId();
+    if (!userId) throw new Error('Uživatel není přihlášen');
+    
+    eventData.creatorId = userId;
+    eventData.groupId = group.value.id;
+
+    if (editingEvent.value) {
+      await api.updateEvent(editingEvent.value.id, eventData);
+    } else {
+      await api.createEvent(eventData);
+    }
+
+    showEventModal.value = false;
+    await loadEvents();
+  } catch (err: any) {
+    error.value = `Chyba při ukládání akce: ${err.response?.data?.message || err.message}`;
+    console.error(err);
+  } finally {
+    loading.value = false;
+  }
+};
+
+const deleteGroup = () => {
+  confirmTitle.value = 'Smazat skupinu';
+  confirmMessage.value = 'Opravdu chcete smazat tuto skupinu?';
+  confirmAction.value = async () => {
+    try {
+      loading.value = true;
+      error.value = null;
+      await api.deleteGroup(group.value.id);
+      router.push('/');
+    } catch (err: any) {
+      error.value = `Chyba při mazání skupiny: ${err.response?.data?.message || err.message}`;
+      console.error(err);
+    } finally {
+      loading.value = false;
+    }
+  };
+  showConfirmModal.value = true;
+};
+
+const deleteEvent = (eventId: string) => {
+  confirmTitle.value = 'Smazat akci';
+  confirmMessage.value = 'Opravdu chcete smazat tuto akci?';
+  confirmAction.value = async () => {
+    try {
+      loading.value = true;
+      error.value = null;
+      await api.deleteEvent(eventId);
+      await loadEvents();
+    } catch (err: any) {
+      error.value = `Chyba při mazání akce: ${err.response?.data?.message || err.message}`;
+      console.error(err);
+    } finally {
+      loading.value = false;
+    }
+  };
+  showConfirmModal.value = true;
+};
+
+const handleGroupMembersUpdated = async () => {
+  await loadGroup();
+};
+
+const handleConfirm = async () => {
+  showConfirmModal.value = false;
+  if (confirmAction.value) {
+    await confirmAction.value();
+    confirmAction.value = null;
+  }
+};
+
+const formatDate = (dateString: string) => {
+  if (!dateString) return '';
+  const date = new Date(dateString);
+  return date.toLocaleDateString('cs-CZ', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  });
+};
+
+// Drag and drop handlers for events
+const handleDragStart = (event: DragEvent, index: number) => {
+  draggedEventIndex.value = index;
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/html', '');
+  }
+  if (event.target instanceof HTMLElement) {
+    event.target.style.opacity = '0.5';
+  }
+};
+
+const handleDragOver = (event: DragEvent, index: number) => {
+  event.preventDefault();
+  if (event.dataTransfer) {
+    event.dataTransfer.dropEffect = 'move';
+  }
+  draggedOverEventIndex.value = index;
+};
+
+const handleDrop = (event: DragEvent, dropIndex: number) => {
+  event.preventDefault();
+  if (draggedEventIndex.value === null || draggedEventIndex.value === dropIndex) {
+    draggedOverEventIndex.value = null;
+    return;
+  }
+
+  const newOrder = [...eventOrder.value];
+  const draggedId = newOrder[draggedEventIndex.value];
+  newOrder.splice(draggedEventIndex.value, 1);
+  newOrder.splice(dropIndex, 0, draggedId);
+  eventOrder.value = newOrder;
+  
+  draggedOverEventIndex.value = null;
+};
+
+const handleDragEnd = (event: DragEvent) => {
+  draggedEventIndex.value = null;
+  draggedOverEventIndex.value = null;
+  if (event.target instanceof HTMLElement) {
+    event.target.style.opacity = '1';
+  }
+};
+
+onMounted(async () => {
+  await loadGroup();
+  await loadEvents();
+});
+</script>
+
+<style scoped>
+.group-detail {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-bottom: 2rem;
+  flex-wrap: wrap;
+}
+
+.header-info {
+  flex: 1;
+  text-align: center;
+}
+
+.header-info h1 {
+  color: var(--text-primary, #2c3e50);
+  margin: 0 0 0.5rem 0;
+  font-size: 2rem;
+}
+
+.member-count {
+  color: var(--text-secondary, #7f8c8d);
+  font-size: 0.9rem;
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.group-description {
+  color: var(--text-secondary, #7f8c8d);
+  margin-bottom: 2rem;
+  line-height: 1.5;
+  font-size: 1.1rem;
+}
+
+.events-section {
+  margin-top: 2rem;
+}
+
+.events-section h2 {
+  color: var(--text-primary, #2c3e50);
+  margin-bottom: 1.5rem;
+  font-size: 1.5rem;
+}
+
+.loading, .error {
+  text-align: center;
+  padding: 2rem;
+}
+
+.error {
+  color: #e74c3c;
+}
+
+.empty-events {
+  text-align: center;
+  padding: 3rem;
+  color: var(--text-secondary, #7f8c8d);
+}
+
+.events-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.5rem;
+}
+
+.event-card {
+  padding: 1.5rem;
+  border: 1px solid var(--border-color, #ecf0f1);
+  border-radius: 12px;
+  background: var(--card-bg, white);
+  box-shadow: 0 2px 8px var(--shadow, rgba(0,0,0,0.1));
+  transition: all 0.2s;
+  cursor: move;
+}
+
+.event-card:hover {
+  box-shadow: 0 4px 12px var(--shadow, rgba(0,0,0,0.15));
+  transform: translateY(-2px);
+}
+
+.event-card.dragging {
+  opacity: 0.5;
+  cursor: grabbing;
+}
+
+.event-card.drag-over {
+  border-color: #3498db;
+  box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.2);
+}
+
+.event-card .card-header {
+  margin-bottom: 1rem;
+}
+
+.event-card .card-header h3 {
+  color: var(--text-primary, #2c3e50);
+  margin: 0;
+  font-size: 1.2rem;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  min-width: 0;
+}
+
+.event-card .card-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.event-description {
+  color: var(--text-secondary, #7f8c8d);
+  margin-bottom: 1rem;
+  line-height: 1.5;
+}
+
+.event-details {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-color, #ecf0f1);
+}
+
+.detail-item {
+  font-size: 0.9rem;
+  color: var(--text-secondary, #95a5a6);
+  margin-bottom: 0.5rem;
+}
+
+.detail-item strong {
+  color: var(--text-primary, #2c3e50);
+}
+
+/* Button styles are now global in main.css */
+</style>
+

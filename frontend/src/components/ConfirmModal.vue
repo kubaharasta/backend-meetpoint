@@ -9,7 +9,7 @@
       </div>
       <div class="modal-actions">
         <button @click="$emit('cancel')" class="btn btn-secondary">Zrušit</button>
-        <button @click="$emit('confirm')" class="btn btn-danger">Smazat</button>
+        <button @click="$emit('confirm')" class="btn btn-danger">{{ confirmButtonText || 'Smazat' }}</button>
       </div>
     </div>
   </div>
@@ -20,6 +20,7 @@ defineProps<{
   show: boolean;
   title?: string;
   message: string;
+  confirmButtonText?: string;
 }>();
 
 defineEmits<{
@@ -80,32 +81,6 @@ defineEmits<{
   border-top: 1px solid var(--border-color, #ecf0f1);
 }
 
-.btn {
-  padding: 0.75rem 1.5rem;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 0.9rem;
-  font-weight: 500;
-  transition: all 0.2s;
-}
-
-.btn-secondary {
-  background: var(--bg-tertiary, #ecf0f1);
-  color: var(--text-primary, #2c3e50);
-}
-
-.btn-secondary:hover {
-  background: var(--bg-secondary, #d5d9dc);
-}
-
-.btn-danger {
-  background: #e74c3c;
-  color: white;
-}
-
-.btn-danger:hover {
-  background: #c0392b;
-}
+/* Button styles are now global in main.css */
 </style>
 

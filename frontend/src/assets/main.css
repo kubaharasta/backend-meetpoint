@@ -41,6 +41,101 @@ body {
   transition: background-color 0.3s, color 0.3s;
 }
 
+/* Global button reset for cross-browser consistency */
+button,
+button.btn,
+a.btn {
+  box-sizing: border-box !important;
+  font-family: inherit;
+  line-height: 1.5;
+  margin: 0;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  border: none;
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  vertical-align: middle;
+  transition: background 0.2s;
+}
+
+/* Global button base styles - ensures consistent padding and height */
+.btn,
+button.btn,
+a.btn {
+  padding: 0.5rem 1rem !important;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  min-height: 2.5rem;
+}
+
+.btn-primary,
+button.btn-primary,
+a.btn-primary {
+  background: #3498db !important;
+  color: white !important;
+}
+
+.btn-primary:hover,
+button.btn-primary:hover,
+a.btn-primary:hover {
+  background: #2980b9 !important;
+}
+
+.btn-secondary,
+button.btn-secondary,
+a.btn-secondary {
+  background: #95a5a6 !important;
+  color: white !important;
+}
+
+.btn-secondary:hover,
+button.btn-secondary:hover,
+a.btn-secondary:hover {
+  background: #7f8c8d !important;
+}
+
+.btn-danger,
+button.btn-danger,
+a.btn-danger {
+  background: #e74c3c !important;
+  color: white !important;
+}
+
+.btn-danger:hover,
+button.btn-danger:hover,
+a.btn-danger:hover {
+  background: #c0392b !important;
+}
+
+.btn:disabled,
+button.btn:disabled,
+a.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-sm,
+button.btn-sm,
+a.btn-sm {
+  padding: 0.5rem 1rem !important;
+  font-size: 0.85rem;
+  min-height: 2rem;
+}
+
+.btn-large,
+button.btn-large,
+a.btn-large {
+  padding: 1rem 3rem !important;
+  font-size: 1.2rem;
+  min-height: auto;
+}
+
 a,
 .green {
   text-decoration: none;

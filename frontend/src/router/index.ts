@@ -17,6 +17,11 @@ const router = createRouter({
       component: () => import('../views/AboutView.vue'),
     },
     {
+      path: '/group/:id',
+      name: 'group-detail',
+      component: () => import('../views/GroupDetailView.vue'),
+    },
+    {
       // OAuth2 callback - Keycloak redirects here after login
       path: '/login-callback',
       name: 'login-callback',

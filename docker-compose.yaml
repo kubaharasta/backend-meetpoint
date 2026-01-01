@@ -23,7 +23,6 @@ services:
       - KEYCLOAK_BASE_URL=http://keycloak:8080
       - KEYCLOAK_REALM=meetpoint
       - KEYCLOAK_CLIENT_ID=event-service
-      - SEED_ON_START=true
     depends_on:
       - mongo
       - keycloak
@@ -44,7 +43,6 @@ services:
       - KEYCLOAK_BASE_URL=http://keycloak:8080
       - KEYCLOAK_REALM=meetpoint
       - KEYCLOAK_CLIENT_ID=group-service
-      - SEED_ON_START=true
     depends_on:
       - mongo
       - keycloak

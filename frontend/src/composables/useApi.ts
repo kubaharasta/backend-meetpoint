@@ -65,6 +65,7 @@ export function useApi() {
   };
 
   return {
+    apiCall,
     getEvents: () => apiCall('events', '/events'),
     getEvent: (id: string) => apiCall('events', `/events/${id}`),
     createEvent: (data: any) => apiCall('events', '/events', { method: 'POST', data }),
