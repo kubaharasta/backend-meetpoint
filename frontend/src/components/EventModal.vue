@@ -108,17 +108,26 @@ const form = ref({
   dates: ['']
 });
 
+const originalDates = ref<string[]>([]);
+
 watch(() => props.editingEvent, (event) => {
   if (event) {
+    const dates = event.options && event.options.length > 0 
+      ? event.options.map((opt: any) => new Date(opt.date).toISOString().slice(0, 16))
+      : [''];
+    
     form.value = {
       title: event.title || '',
       description: event.description || '',
       groupId: event.groupId || '',
       deadline: event.deadline ? new Date(event.deadline).toISOString().slice(0, 16) : '',
-      dates: event.options && event.options.length > 0 
-        ? event.options.map((opt: any) => new Date(opt.date).toISOString().slice(0, 16))
-        : ['']
+      dates: dates
     };
+    
+    // Store original dates as ISO strings for comparison (normalized to timestamps)
+    originalDates.value = dates
+      .filter(d => d)
+      .map(d => new Date(d).toISOString());
   } else {
     form.value = {
       title: '',
@@ -127,6 +136,7 @@ watch(() => props.editingEvent, (event) => {
       deadline: '',
       dates: ['']
     };
+    originalDates.value = [];
   }
 }, { immediate: true });
 
@@ -145,8 +155,7 @@ const handleSubmit = () => {
 
   const eventData: any = {
     title: form.value.title,
-    groupId: form.value.groupId,
-    dates: dates
+    groupId: form.value.groupId
   };
 
   if (form.value.description) {
@@ -155,6 +164,28 @@ const handleSubmit = () => {
 
   if (form.value.deadline) {
     eventData.deadline = new Date(form.value.deadline).toISOString();
+  }
+
+  // Only send dates if they actually changed (when editing) or if creating new event
+  if (props.editingEvent) {
+    // Normalize dates for comparison - convert to timestamps and sort
+    const normalizeDates = (dateStrings: string[]) => {
+      return dateStrings
+        .map(d => new Date(d).getTime())
+        .sort((a, b) => a - b)
+        .join(',');
+    };
+    
+    const currentDatesNormalized = normalizeDates(dates);
+    const originalDatesNormalized = normalizeDates(originalDates.value);
+    
+    // Only send dates if they actually changed
+    if (currentDatesNormalized !== originalDatesNormalized) {
+      eventData.dates = dates;
+    }
+  } else {
+    // Creating new event - always send dates
+    eventData.dates = dates;
   }
 
   emit('save', eventData);

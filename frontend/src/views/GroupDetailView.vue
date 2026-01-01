@@ -54,6 +54,13 @@
         >
           <div class="card-header">
             <h3>{{ event.title }}</h3>
+            <div v-if="isDeadlinePassed(event) && getFinalTerm(event)" class="final-term-badge">
+              <strong>Finální termín:</strong> {{ formatDate(getFinalTerm(event).date) }}
+              <span class="vote-count">({{ getFinalTerm(event).votes?.length || 0 }} hlasů)</span>
+            </div>
+            <div v-if="!isDeadlinePassed(event) && !hasUserVoted(event)" class="vote-reminder">
+              ⚠️ Ještě jste nehlasovali
+            </div>
           </div>
           <div class="card-actions">
             <button @click.stop="openEventModal(event)" class="btn btn-secondary btn-sm">
@@ -142,6 +149,7 @@ const api = useApi();
 
 const group = ref<any>(null);
 const events = ref<any[]>([]);
+const currentUser = ref<any>(null);
 const loading = ref(false);
 const error = ref<string | null>(null);
 
@@ -350,7 +358,45 @@ const formatDate = (dateString: string) => {
   return date.toLocaleDateString('cs-CZ', {
     year: 'numeric',
     month: 'long',
-    day: 'numeric'
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+};
+
+const isDeadlinePassed = (event: any) => {
+  if (!event || !event.deadline) return false;
+  const deadline = new Date(event.deadline);
+  return deadline < new Date();
+};
+
+const getFinalTerm = (event: any) => {
+  if (!event || !event.options || event.options.length === 0) return null;
+  
+  let maxVotes = 0;
+  let termWithMostVotes = null;
+  
+  event.options.forEach((option: any) => {
+    const voteCount = option.votes?.length || 0;
+    if (voteCount > maxVotes) {
+      maxVotes = voteCount;
+      termWithMostVotes = option;
+    }
+  });
+  
+  return termWithMostVotes;
+};
+
+const hasUserVoted = (event: any) => {
+  if (!currentUser.value || !event || !event.options) return false;
+  
+  const userId = currentUser.value.id;
+  return event.options.some((option: any) => {
+    if (!option.votes || option.votes.length === 0) return false;
+    return option.votes.some((vote: any) => {
+      const voteUserId = typeof vote.userId === 'string' ? vote.userId : vote.userId?.toString();
+      return voteUserId === userId;
+    });
   });
 };
 
@@ -398,7 +444,16 @@ const handleDragEnd = (event: DragEvent) => {
   }
 };
 
+const loadCurrentUser = async () => {
+  try {
+    currentUser.value = await api.getCurrentUser();
+  } catch (err) {
+    console.error('Failed to load current user:', err);
+  }
+};
+
 onMounted(async () => {
+  await loadCurrentUser();
   await loadGroup();
   await loadEvents();
 });
@@ -511,12 +566,44 @@ onMounted(async () => {
 
 .event-card .card-header h3 {
   color: var(--text-primary, #2c3e50);
-  margin: 0;
+  margin: 0 0 0.5rem 0;
   font-size: 1.2rem;
   word-wrap: break-word;
   overflow-wrap: break-word;
   hyphens: auto;
   min-width: 0;
+}
+
+.final-term-badge {
+  background: rgba(52, 152, 219, 0.1);
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  color: var(--text-primary, #2c3e50);
+  margin-top: 0.5rem;
+}
+
+.final-term-badge strong {
+  color: #3498db;
+  margin-right: 0.5rem;
+}
+
+.final-term-badge .vote-count {
+  color: var(--text-secondary, #7f8c8d);
+  font-size: 0.85rem;
+  margin-left: 0.5rem;
+}
+
+.vote-reminder {
+  background: rgba(255, 193, 7, 0.15);
+  padding: 0.5rem 0.75rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  color: #856404;
+  margin-top: 0.5rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
 }
 
 .event-card .card-actions {

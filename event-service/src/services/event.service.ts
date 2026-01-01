@@ -54,6 +54,7 @@ export const eventService = {
     /**
      * Updates an existing event with partial data.
      * Only updates fields that are provided in the DTO.
+     * When updating dates, preserves existing votes for dates that remain.
      */
     async update(id: string, data: UpdateEventDto): Promise<WithId<EventModel> | null> {
         if (!ObjectId.isValid(id)) return null;
@@ -62,10 +63,44 @@ export const eventService = {
         if (data.title !== undefined) set.title = data.title;
         if (data.description !== undefined) set.description = data.description;
         if (data.deadline !== undefined) set.deadline = new Date(data.deadline);
-        if (data.dates !== undefined) set.options = data.dates.map(d => ({ date: new Date(d), votes: [] }));
         if (data.creatorId !== undefined) set.creatorId = data.creatorId;
         if (data.groupId !== undefined) set.groupId = new ObjectId(data.groupId);
         set.updatedAt = new Date();
+
+        // If dates are being updated, preserve votes for existing dates
+        if (data.dates !== undefined && Array.isArray(data.dates) && data.dates.length > 0) {
+            const existingEvent = await this.collection.findOne({_id: new ObjectId(id)});
+            if (!existingEvent) return null;
+
+            const updatedOptions = data.dates.map(newDate => {
+                const newDateMs = new Date(newDate).getTime();
+                
+                // Find existing option with the same date (normalize to minutes for comparison)
+                // This handles small differences in seconds/milliseconds
+                const newDateMinutes = Math.floor(newDateMs / 60000);
+                
+                const existingOption = existingEvent.options.find((opt: any) => {
+                    const optDateMs = new Date(opt.date).getTime();
+                    const optDateMinutes = Math.floor(optDateMs / 60000);
+                    return optDateMinutes === newDateMinutes;
+                });
+
+                // If option exists, preserve its votes; otherwise create new option with empty votes
+                if (existingOption) {
+                    return {
+                        date: new Date(newDate),
+                        votes: existingOption.votes || []
+                    };
+                } else {
+                    return {
+                        date: new Date(newDate),
+                        votes: []
+                    };
+                }
+            });
+
+            set.options = updatedOptions;
+        }
 
         const result = await this.collection.findOneAndUpdate(
             { _id: new ObjectId(id) },

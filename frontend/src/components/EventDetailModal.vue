@@ -20,6 +20,11 @@
               <strong>Deadline hlasování:</strong>
               <span>{{ formatDate((selectedEvent || event).deadline) }}</span>
             </div>
+            <div v-if="isDeadlinePassed && finalTerm" class="info-item final-term">
+              <strong>Finální termín:</strong>
+              <span class="final-term-date">{{ formatDate(finalTerm.date) }}</span>
+              <span class="final-term-votes">({{ finalTerm.votes?.length || 0 }} hlasů)</span>
+            </div>
             <div v-if="(selectedEvent || event).finalDate" class="info-item">
               <strong>Finální datum:</strong>
               <span>{{ formatDate((selectedEvent || event).finalDate) }}</span>
@@ -28,20 +33,22 @@
 
           <div class="voting-section">
             <h3>Možné termíny</h3>
-            <p class="voting-hint">Můžete hlasovat pro více termínů. Každý termín můžete zvolit pouze jednou.</p>
+            <p v-if="!isDeadlinePassed" class="voting-hint">Můžete hlasovat pro více termínů. Každý termín můžete zvolit pouze jednou.</p>
+            <p v-else class="voting-hint voting-closed">Hlasování bylo ukončeno. Termíny jsou zobrazeny pouze pro informaci.</p>
             
             <div v-if="(selectedEvent || event).options && (selectedEvent || event).options.length > 0" class="options-list">
               <div
                 v-for="(option, index) in (selectedEvent || event).options"
                 :key="index"
                 class="option-item"
+                :class="{ 'disabled': isDeadlinePassed }"
               >
                 <label class="option-label">
                   <input
                     type="checkbox"
                     :checked="hasVoted(option)"
-                    @change="toggleVote(index)"
-                    :disabled="voting"
+                    @change="toggleVote(Number(index))"
+                    :disabled="voting || isDeadlinePassed"
                     class="option-checkbox"
                   />
                   <div class="option-content">
@@ -107,6 +114,31 @@ const currentUserId = computed(() => {
   return currentUser.value?.id || null;
 });
 
+const isDeadlinePassed = computed(() => {
+  const event = selectedEvent.value || props.event;
+  if (!event || !event.deadline) return false;
+  const deadline = new Date(event.deadline);
+  return deadline < new Date();
+});
+
+const finalTerm = computed(() => {
+  const event = selectedEvent.value || props.event;
+  if (!event || !event.options || event.options.length === 0) return null;
+  
+  let maxVotes = 0;
+  let termWithMostVotes = null;
+  
+  event.options.forEach((option: any) => {
+    const voteCount = option.votes?.length || 0;
+    if (voteCount > maxVotes) {
+      maxVotes = voteCount;
+      termWithMostVotes = option;
+    }
+  });
+  
+  return termWithMostVotes;
+});
+
 const loadCurrentUser = async () => {
   try {
     currentUser.value = await api.getCurrentUser();
@@ -139,7 +171,7 @@ const hasVoted = (option: any) => {
 
 const toggleVote = async (optionIndex: number) => {
   const event = selectedEvent.value || props.event;
-  if (!event || !currentUserId.value || voting.value) return;
+  if (!event || !currentUserId.value || voting.value || isDeadlinePassed.value) return;
 
   const option = event.options[optionIndex];
   const voted = hasVoted(option);
@@ -304,6 +336,29 @@ watch(() => props.event, async (event) => {
   font-style: italic;
 }
 
+.voting-hint.voting-closed {
+  color: #e74c3c;
+  font-weight: 500;
+}
+
+.final-term {
+  background: rgba(52, 152, 219, 0.1);
+  padding: 0.75rem;
+  border-radius: 4px;
+  margin-top: 0.5rem;
+}
+
+.final-term-date {
+  font-weight: 600;
+  color: #3498db;
+}
+
+.final-term-votes {
+  color: var(--text-secondary, #7f8c8d);
+  font-size: 0.9rem;
+  margin-left: 0.5rem;
+}
+
 .options-list {
   display: flex;
   flex-direction: column;
@@ -319,6 +374,16 @@ watch(() => props.event, async (event) => {
 .option-item:hover {
   border-color: #3498db;
   box-shadow: 0 2px 8px var(--shadow, rgba(0,0,0,0.1));
+}
+
+.option-item.disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.option-item.disabled:hover {
+  border-color: var(--border-color, #ecf0f1);
+  box-shadow: none;
 }
 
 .option-label {
