@@ -62,7 +62,7 @@
               </div>
               <button
                 v-if="isGroupManager && group?.creatorId !== member.keycloakId"
-                @click="removeMember(member.id)"
+                @click="openRemoveMemberModal(member)"
                 :disabled="removingMember"
                 class="btn btn-sm btn-danger"
               >
@@ -95,6 +95,15 @@
     @confirm="confirmLeaveGroup"
     @cancel="showConfirmLeaveModal = false"
   />
+
+  <ConfirmModal
+    :show="showConfirmRemoveModal"
+    title="Odebrat člena"
+    :message="confirmRemoveMessage"
+    :confirm-button-text="'Odebrat'"
+    @confirm="confirmRemoveMember"
+    @cancel="showConfirmRemoveModal = false"
+  />
 </template>
 
 <script setup lang="ts">
@@ -124,6 +133,9 @@ const searching = ref(false);
 const addingMember = ref(false);
 const removingMember = ref(false);
 const showConfirmLeaveModal = ref(false);
+const showConfirmRemoveModal = ref(false);
+const memberToRemove = ref<any>(null);
+const confirmRemoveMessage = ref('');
 
 const allUsers = ref<any[]>([]);
 
@@ -224,8 +236,18 @@ const addMember = async (userId: string) => {
   }
 };
 
-const removeMember = async (userId: string) => {
-  if (!props.group || !isGroupManager.value) return;
+const openRemoveMemberModal = (member: any) => {
+  memberToRemove.value = member;
+  confirmRemoveMessage.value = `Opravdu chcete odebrat uživatele "${getUserDisplayName(member)}" ze skupiny?`;
+  showConfirmRemoveModal.value = true;
+};
+
+const confirmRemoveMember = async () => {
+  if (!props.group || !isGroupManager.value || !memberToRemove.value) return;
+
+  showConfirmRemoveModal.value = false;
+  const userId = memberToRemove.value.id;
+  memberToRemove.value = null;
 
   try {
     removingMember.value = true;

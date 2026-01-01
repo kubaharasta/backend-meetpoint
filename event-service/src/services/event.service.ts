@@ -83,4 +83,61 @@ export const eventService = {
         if (!ObjectId.isValid(id)) return { deletedCount: 0 };
         return this.collection.deleteOne({_id: new ObjectId(id)});
     },
+
+    async voteForOption(eventId: string, optionIndex: number, userId: string): Promise<WithId<EventModel> | null> {
+        if (!ObjectId.isValid(eventId)) return null;
+        if (!ObjectId.isValid(userId)) return null;
+        
+        const event = await this.collection.findOne({_id: new ObjectId(eventId)});
+        if (!event || !event.options[optionIndex]) return null;
+
+        const option = event.options[optionIndex];
+        const userObjectId = new ObjectId(userId);
+        
+        const hasVoted = option.votes.some(v => v.userId.equals(userObjectId));
+        if (hasVoted) {
+            return event;
+        }
+
+        option.votes.push({
+            userId: userObjectId,
+            votedAt: new Date()
+        });
+
+        const result = await this.collection.findOneAndUpdate(
+            { _id: new ObjectId(eventId) },
+            { 
+                $set: { 
+                    [`options.${optionIndex}.votes`]: option.votes,
+                    updatedAt: new Date()
+                }
+            },
+            { returnDocument: "after" }
+        );
+        return result.value ?? event;
+    },
+
+    async unvoteFromOption(eventId: string, optionIndex: number, userId: string): Promise<WithId<EventModel> | null> {
+        if (!ObjectId.isValid(eventId)) return null;
+        if (!ObjectId.isValid(userId)) return null;
+        
+        const event = await this.collection.findOne({_id: new ObjectId(eventId)});
+        if (!event || !event.options[optionIndex]) return null;
+
+        const userObjectId = new ObjectId(userId);
+        const option = event.options[optionIndex];
+        option.votes = option.votes.filter(v => !v.userId.equals(userObjectId));
+
+        const result = await this.collection.findOneAndUpdate(
+            { _id: new ObjectId(eventId) },
+            { 
+                $set: { 
+                    [`options.${optionIndex}.votes`]: option.votes,
+                    updatedAt: new Date()
+                }
+            },
+            { returnDocument: "after" }
+        );
+        return result.value ?? event;
+    },
 };

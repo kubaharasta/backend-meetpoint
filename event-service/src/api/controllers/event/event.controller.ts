@@ -66,4 +66,42 @@ export class EventController {
         await eventService.delete(id);
         res.status(204).send();
     }
+
+    async voteForOption(req: Request, res: Response) {
+        const {id} = await validateParams(req, IdParam);
+        const {optionIndex, userId} = req.body;
+
+        if (typeof optionIndex !== 'number' || typeof userId !== 'string') {
+            res.status(400).send({ message: 'Invalid optionIndex or userId' });
+            return;
+        }
+
+        const event = await eventService.voteForOption(id, optionIndex, userId);
+        if (event === null) {
+            res.status(404).send();
+            return;
+        }
+
+        const response = plainToInstance(EventResponseDto, event, { excludeExtraneousValues: true });
+        res.status(200).send(response);
+    }
+
+    async unvoteFromOption(req: Request, res: Response) {
+        const {id} = await validateParams(req, IdParam);
+        const {optionIndex, userId} = req.body;
+
+        if (typeof optionIndex !== 'number' || typeof userId !== 'string') {
+            res.status(400).send({ message: 'Invalid optionIndex or userId' });
+            return;
+        }
+
+        const event = await eventService.unvoteFromOption(id, optionIndex, userId);
+        if (event === null) {
+            res.status(404).send();
+            return;
+        }
+
+        const response = plainToInstance(EventResponseDto, event, { excludeExtraneousValues: true });
+        res.status(200).send(response);
+    }
 }

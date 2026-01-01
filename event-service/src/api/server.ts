@@ -35,6 +35,8 @@ server.get("/events/:id", eventController.getById);
 server.post("/events", eventController.create);
 server.put("/events/:id", eventController.update);
 server.delete("/events/:id", eventController.delete);
+server.post("/events/:id/vote", eventController.voteForOption);
+server.post("/events/:id/unvote", eventController.unvoteFromOption);
 
 server.get("/status", (_req, res) => res.status(200).json({status: "OK"}));
 

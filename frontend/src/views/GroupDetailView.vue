@@ -56,10 +56,10 @@
             <h3>{{ event.title }}</h3>
           </div>
           <div class="card-actions">
-            <button @click="openEventModal(event)" class="btn btn-secondary btn-sm">
+            <button @click.stop="openEventModal(event)" class="btn btn-secondary btn-sm">
               ✏️ Upravit
             </button>
-            <button @click="deleteEvent(event.id)" class="btn btn-danger btn-sm">
+            <button @click.stop="deleteEvent(event.id)" class="btn btn-danger btn-sm">
               🗑️ Smazat
             </button>
           </div>
@@ -74,6 +74,11 @@
             <div v-if="event.options && event.options.length > 0" class="detail-item">
               <strong>Možné termíny:</strong> {{ event.options.length }}
             </div>
+          </div>
+          <div class="event-footer">
+            <button @click.stop="openEventDetailModal(event)" class="btn btn-primary">
+              Zobrazit detail →
+            </button>
           </div>
         </div>
       </div>
@@ -102,6 +107,13 @@
       @save="handleSaveEvent"
     />
 
+    <EventDetailModal
+      :show="showEventDetailModal"
+      :event="selectedEvent"
+      @close="closeEventDetailModal"
+      @updated="loadEvents"
+    />
+
     <ConfirmModal
       :show="showConfirmModal"
       :title="confirmTitle"
@@ -120,6 +132,7 @@ import { useApi } from '@/composables/useApi';
 import GroupModal from '@/components/GroupModal.vue';
 import GroupMembersModal from '@/components/GroupMembersModal.vue';
 import EventModal from '@/components/EventModal.vue';
+import EventDetailModal from '@/components/EventDetailModal.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 
 const route = useRoute();
@@ -143,6 +156,8 @@ const editingGroup = ref<any>(null);
 const showGroupMembersModal = ref(false);
 const showEventModal = ref(false);
 const editingEvent = ref<any>(null);
+const showEventDetailModal = ref(false);
+const selectedEvent = ref<any>(null);
 const showConfirmModal = ref(false);
 const confirmTitle = ref('Potvrdit smazání');
 const confirmMessage = ref('');
@@ -219,6 +234,23 @@ const openGroupModal = () => {
 const openEventModal = (event?: any) => {
   editingEvent.value = event || null;
   showEventModal.value = true;
+};
+
+const openEventDetailModal = async (event: any) => {
+  try {
+    const fullEvent = await api.getEvent(event.id);
+    selectedEvent.value = fullEvent;
+    showEventDetailModal.value = true;
+  } catch (err: any) {
+    console.error('Failed to load event details:', err);
+    error.value = `Chyba při načítání detailu akce: ${err.message}`;
+  }
+};
+
+const closeEventDetailModal = () => {
+  showEventDetailModal.value = false;
+  selectedEvent.value = null;
+  loadEvents();
 };
 
 const handleSaveGroup = async (groupData: any) => {
@@ -492,6 +524,14 @@ onMounted(async () => {
   gap: 0.5rem;
   flex-wrap: wrap;
   margin-bottom: 1rem;
+}
+
+.event-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-color, #ecf0f1);
 }
 
 .event-description {

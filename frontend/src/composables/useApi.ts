@@ -71,6 +71,8 @@ export function useApi() {
     createEvent: (data: any) => apiCall('events', '/events', { method: 'POST', data }),
     updateEvent: (id: string, data: any) => apiCall('events', `/events/${id}`, { method: 'PUT', data }),
     deleteEvent: (id: string) => apiCall('events', `/events/${id}`, { method: 'DELETE' }),
+    voteForOption: (eventId: string, optionIndex: number, userId: string) => apiCall('events', `/events/${eventId}/vote`, { method: 'POST', data: { optionIndex, userId } }),
+    unvoteFromOption: (eventId: string, optionIndex: number, userId: string) => apiCall('events', `/events/${eventId}/unvote`, { method: 'POST', data: { optionIndex, userId } }),
     
     getGroups: () => apiCall('groups', '/groups'),
     getGroup: (id: string) => apiCall('groups', `/groups/${id}`),
