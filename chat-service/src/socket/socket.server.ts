@@ -33,7 +33,6 @@ export const socketServer = {
                 socket: socket,
             };
 
-            // Handle authentication (user info from client)
             socket.on('authenticate', (data: { userId: string, userName?: string }) => {
                 if (sockets[socket.id]) {
                     sockets[socket.id].userId = data.userId;
@@ -41,32 +40,26 @@ export const socketServer = {
                 }
             });
 
-            // Subscribe to group chat
             socket.on('subscribeToGroup', (groupId: string) => {
                 socketServer.subscribeToGroup(socket.id, groupId);
             });
 
-            // Unsubscribe from group chat
             socket.on('unsubscribeFromGroup', (groupId: string) => {
                 socketServer.unsubscribeFromGroup(socket.id, groupId);
             });
 
-            // Subscribe to event chat
             socket.on('subscribeToEvent', (eventId: string) => {
                 socketServer.subscribeToEvent(socket.id, eventId);
             });
 
-            // Unsubscribe from event chat
             socket.on('unsubscribeFromEvent', (eventId: string) => {
                 socketServer.unsubscribeFromEvent(socket.id, eventId);
             });
 
-            // Handle new message in group chat
             socket.on('groupMessage', async (data: { groupId: string, content: string }) => {
                 await socketServer.handleGroupMessage(socket.id, data.groupId, data.content);
             });
 
-            // Handle new message in event chat
             socket.on('eventMessage', async (data: { eventId: string, content: string }) => {
                 await socketServer.handleEventMessage(socket.id, data.eventId, data.content);
             });
@@ -83,11 +76,14 @@ export const socketServer = {
         }
     },
 
+    /**
+     * Subscribes a socket to group chat messages.
+     * Sends message history and adds socket to group subscriptions.
+     */
     async subscribeToGroup(socketId: string, groupId: string) {
         const socketInfo = sockets[socketId];
         if (!socketInfo) return;
 
-        // First, send the last messages
         const messages = await messageService.getByGroupId(groupId, 50);
         const responseMessages = messages.map(msg => {
             const msgObj = {
@@ -102,7 +98,6 @@ export const socketServer = {
                 deletedAt: msg.deletedAt
             };
             const transformed = plainToInstance(MessageResponseDto, msgObj, { excludeExtraneousValues: true });
-            // Ensure we return a plain object with all fields
             return {
                 id: transformed.id || msgObj.id,
                 content: transformed.content || msgObj.content,
@@ -118,7 +113,6 @@ export const socketServer = {
 
         socketServer.send(socketId, 'groupHistory', responseMessages);
 
-        // Then, subscribe to future updates
         if (!groupSubscriptions.has(groupId)) {
             groupSubscriptions.set(groupId, []);
         }
@@ -127,6 +121,9 @@ export const socketServer = {
         }
     },
 
+    /**
+     * Unsubscribes a socket from group chat messages.
+     */
     unsubscribeFromGroup(socketId: string, groupId: string) {
         const subscriptions = groupSubscriptions.get(groupId);
         if (subscriptions) {
@@ -140,11 +137,14 @@ export const socketServer = {
         }
     },
 
+    /**
+     * Subscribes a socket to event chat messages.
+     * Sends message history and adds socket to event subscriptions.
+     */
     async subscribeToEvent(socketId: string, eventId: string) {
         const socketInfo = sockets[socketId];
         if (!socketInfo) return;
 
-        // First, send the last messages
         const messages = await messageService.getByEventId(eventId, 50);
         const responseMessages = messages.map(msg => {
             const msgObj = {
@@ -174,7 +174,6 @@ export const socketServer = {
 
         socketServer.send(socketId, 'eventHistory', responseMessages);
 
-        // Then, subscribe to future updates
         if (!eventSubscriptions.has(eventId)) {
             eventSubscriptions.set(eventId, []);
         }
@@ -183,6 +182,9 @@ export const socketServer = {
         }
     },
 
+    /**
+     * Unsubscribes a socket from event chat messages.
+     */
     unsubscribeFromEvent(socketId: string, eventId: string) {
         const subscriptions = eventSubscriptions.get(eventId);
         if (subscriptions) {
@@ -196,6 +198,10 @@ export const socketServer = {
         }
     },
 
+    /**
+     * Handles a new group chat message.
+     * Creates message in database and broadcasts to all group subscribers.
+     */
     async handleGroupMessage(socketId: string, groupId: string, content: string) {
         const socketInfo = sockets[socketId];
         if (!socketInfo || !socketInfo.userId) {
@@ -223,7 +229,6 @@ export const socketServer = {
             };
             const responseMessage = plainToInstance(MessageResponseDto, messageObj, { excludeExtraneousValues: true });
             
-            // Convert to plain object to ensure proper serialization
             const plainMessage: any = {};
             if (responseMessage.id) plainMessage.id = responseMessage.id;
             if (responseMessage.content) plainMessage.content = responseMessage.content;
@@ -235,13 +240,9 @@ export const socketServer = {
             if (responseMessage.updatedAt) plainMessage.updatedAt = responseMessage.updatedAt;
             if (responseMessage.deletedAt) plainMessage.deletedAt = responseMessage.deletedAt;
             
-            // Fallback to original object if transformation failed
             const finalMessage = Object.keys(plainMessage).length > 0 ? plainMessage : messageObj;
             
-            // Broadcast to all subscribers of this group (including sender)
             socketServer.broadcastToGroup(groupId, 'groupMessage', finalMessage);
-            
-            // Also send directly to sender to ensure they see their message
             socketServer.send(socketId, 'groupMessage', finalMessage);
         } catch (error) {
             console.error('Socket.io: Error handling group message:', error);
@@ -249,6 +250,10 @@ export const socketServer = {
         }
     },
 
+    /**
+     * Handles a new event chat message.
+     * Creates message in database and broadcasts to all event subscribers.
+     */
     async handleEventMessage(socketId: string, eventId: string, content: string) {
         const socketInfo = sockets[socketId];
         if (!socketInfo || !socketInfo.userId) {
@@ -275,14 +280,17 @@ export const socketServer = {
                 updatedAt: message.updatedAt
             }, { excludeExtraneousValues: true });
 
-            // Broadcast to all subscribers of this event
             socketServer.broadcastToEvent(eventId, 'eventMessage', responseMessage);
+            socketServer.send(socketId, 'eventMessage', responseMessage);
         } catch (error) {
             console.error('Socket.io: Error handling event message:', error);
             socketServer.send(socketId, 'error', { message: 'Failed to send message' });
         }
     },
 
+    /**
+     * Broadcasts a message to all sockets subscribed to a group.
+     */
     broadcastToGroup(groupId: string, event: string, data: any) {
         const subscriptions = groupSubscriptions.get(groupId);
         if (subscriptions && subscriptions.length > 0) {
@@ -292,6 +300,9 @@ export const socketServer = {
         }
     },
 
+    /**
+     * Broadcasts a message to all sockets subscribed to an event.
+     */
     broadcastToEvent(eventId: string, event: string, data: any) {
         const subscriptions = eventSubscriptions.get(eventId);
         if (subscriptions) {
@@ -301,8 +312,11 @@ export const socketServer = {
         }
     },
 
+    /**
+     * Handles socket disconnection.
+     * Removes socket from all group and event subscriptions.
+     */
     handleDisconnect(socketId: string) {
-        // Remove from all group subscriptions
         groupSubscriptions.forEach((subscriptions, groupId) => {
             const index = subscriptions.indexOf(socketId);
             if (index > -1) {
@@ -313,7 +327,6 @@ export const socketServer = {
             }
         });
 
-        // Remove from all event subscriptions
         eventSubscriptions.forEach((subscriptions, eventId) => {
             const index = subscriptions.indexOf(socketId);
             if (index > -1) {

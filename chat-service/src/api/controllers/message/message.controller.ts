@@ -138,12 +138,10 @@ export class MessageController {
             deletedAt: response.deletedAt || message.deletedAt
         };
 
-        // Broadcast update to all subscribers of the group
         if (message.groupId) {
             socketServer.broadcastToGroup(message.groupId.toString(), 'messageUpdated', plainMessage);
         }
 
-        // Broadcast update to all subscribers of the event
         if (message.eventId) {
             socketServer.broadcastToEvent(message.eventId.toString(), 'messageUpdated', plainMessage);
         }
@@ -161,7 +159,6 @@ export class MessageController {
             return;
         }
         
-        // Get message before deleting to know which group to broadcast to
         const message = await messageService.getById(id);
         if (!message) {
             res.status(404).send();
@@ -200,12 +197,10 @@ export class MessageController {
             deletedAt: response.deletedAt || deletedMessage.deletedAt
         };
 
-        // Broadcast deletion to all subscribers of the group
         if (deletedMessage.groupId) {
             socketServer.broadcastToGroup(deletedMessage.groupId.toString(), 'messageDeleted', plainMessage);
         }
 
-        // Broadcast deletion to all subscribers of the event
         if (deletedMessage.eventId) {
             socketServer.broadcastToEvent(deletedMessage.eventId.toString(), 'messageDeleted', plainMessage);
         }
