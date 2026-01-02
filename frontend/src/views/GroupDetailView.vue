@@ -67,6 +67,9 @@
             </div>
           </div>
           <div class="card-actions">
+            <button @click.stop="openEventChatModal(event)" class="btn btn-secondary btn-sm">
+              💬 Chat
+            </button>
             <button @click.stop="openEventModal(event)" class="btn btn-secondary btn-sm">
               ✏️ Upravit
             </button>
@@ -125,6 +128,12 @@
       @updated="loadEvents"
     />
 
+    <EventChatModal
+      :show="showEventChatModal"
+      :event="selectedEventForChat"
+      @close="showEventChatModal = false; selectedEventForChat = null"
+    />
+
     <ConfirmModal
       :show="showConfirmModal"
       :title="confirmTitle"
@@ -144,6 +153,7 @@ import GroupModal from '@/components/GroupModal.vue';
 import GroupMembersModal from '@/components/GroupMembersModal.vue';
 import EventModal from '@/components/EventModal.vue';
 import EventDetailModal from '@/components/EventDetailModal.vue';
+import EventChatModal from '@/components/EventChatModal.vue';
 import GroupChat from '@/components/GroupChat.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 
@@ -170,7 +180,9 @@ const showGroupMembersModal = ref(false);
 const showEventModal = ref(false);
 const editingEvent = ref<any>(null);
 const showEventDetailModal = ref(false);
+const showEventChatModal = ref(false);
 const selectedEvent = ref<any>(null);
+const selectedEventForChat = ref<any>(null);
 const showConfirmModal = ref(false);
 const confirmTitle = ref('Potvrdit smazání');
 const confirmMessage = ref('');
@@ -264,6 +276,11 @@ const closeEventDetailModal = () => {
   showEventDetailModal.value = false;
   selectedEvent.value = null;
   loadEvents();
+};
+
+const openEventChatModal = (event: any) => {
+  selectedEventForChat.value = event;
+  showEventChatModal.value = true;
 };
 
 const handleSaveGroup = async (groupData: any) => {

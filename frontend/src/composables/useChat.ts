@@ -1,4 +1,4 @@
-import { ref, onUnmounted } from 'vue';
+import { ref, onUnmounted, type Ref } from 'vue';
 import { io, Socket } from 'socket.io-client';
 import { useAuth } from './useAuth';
 
@@ -16,7 +16,22 @@ export interface Message {
   deletedAt?: string;
 }
 
-export function useChat() {
+export interface UseChatReturn {
+  socket: Ref<Socket | null>;
+  connected: Ref<boolean>;
+  messages: Ref<Message[]>;
+  error: Ref<string | null>;
+  connect: () => void;
+  disconnect: () => void;
+  subscribeToGroup: (groupId: string) => void;
+  unsubscribeFromGroup: (groupId: string) => void;
+  sendGroupMessage: (groupId: string, content: string) => void;
+  subscribeToEvent: (eventId: string) => void;
+  unsubscribeFromEvent: (eventId: string) => void;
+  sendEventMessage: (eventId: string, content: string) => void;
+}
+
+export function useChat(): UseChatReturn {
   const socket = ref<Socket | null>(null);
   const connected = ref(false);
   const messages = ref<Message[]>([]);
@@ -77,8 +92,26 @@ export function useChat() {
         }
       });
 
+      // Listen for event message history
+      socket.value.on('eventHistory', (history: Message[]) => {
+        if (Array.isArray(history)) {
+          messages.value = history;
+        } else {
+          messages.value = [];
+        }
+      });
+
       // Listen for new group messages
       socket.value.on('groupMessage', (message: Message) => {
+        // Check if message already exists (avoid duplicates)
+        const existingIndex = messages.value.findIndex(m => m.id === message.id);
+        if (existingIndex === -1) {
+          messages.value.push(message);
+        }
+      });
+
+      // Listen for new event messages
+      socket.value.on('eventMessage', (message: Message) => {
         // Check if message already exists (avoid duplicates)
         const existingIndex = messages.value.findIndex(m => m.id === message.id);
         if (existingIndex === -1) {
@@ -90,7 +123,8 @@ export function useChat() {
       socket.value.on('messageUpdated', (message: Message) => {
         const existingIndex = messages.value.findIndex(m => m.id === message.id);
         if (existingIndex !== -1) {
-          messages.value[existingIndex] = message;
+          // Use splice to ensure Vue reactivity
+          messages.value.splice(existingIndex, 1, message);
         }
       });
 
@@ -166,6 +200,43 @@ export function useChat() {
     error.value = null;
   };
 
+  const subscribeToEvent = (eventId: string) => {
+    if (!socket.value?.connected) {
+      error.value = 'Nejste připojeni k chatu';
+      return;
+    }
+
+    // Clear messages before subscribing to avoid duplicates
+    messages.value = [];
+    socket.value.emit('subscribeToEvent', eventId);
+  };
+
+  const unsubscribeFromEvent = (eventId: string) => {
+    if (!socket.value?.connected) {
+      return;
+    }
+
+    socket.value.emit('unsubscribeFromEvent', eventId);
+  };
+
+  const sendEventMessage = (eventId: string, content: string) => {
+    if (!socket.value?.connected) {
+      error.value = 'Nejste připojeni k chatu';
+      return;
+    }
+
+    if (!content.trim()) {
+      error.value = 'Zpráva nemůže být prázdná';
+      return;
+    }
+
+    socket.value.emit('eventMessage', {
+      eventId,
+      content: content.trim(),
+    });
+    error.value = null;
+  };
+
   // Cleanup on unmount
   onUnmounted(() => {
     disconnect();
@@ -181,6 +252,9 @@ export function useChat() {
     subscribeToGroup,
     unsubscribeFromGroup,
     sendGroupMessage,
-  };
+    subscribeToEvent,
+    unsubscribeFromEvent,
+    sendEventMessage,
+  } as UseChatReturn;
 }
 

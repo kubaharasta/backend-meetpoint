@@ -18,6 +18,10 @@ export class MessageController {
      */
     async getByGroupId(req: Request, res: Response) {
         const {id} = await validateParams(req, IdParam);
+        if (!id) {
+            res.status(400).send();
+            return;
+        }
         const limit = parseInt(req.query.limit as string) || 100;
         const messages = await messageService.getByGroupId(id, limit);
         const response = messages.map(msg => 
@@ -41,6 +45,10 @@ export class MessageController {
      */
     async getByEventId(req: Request, res: Response) {
         const {id} = await validateParams(req, IdParam);
+        if (!id) {
+            res.status(400).send();
+            return;
+        }
         const limit = parseInt(req.query.limit as string) || 100;
         const messages = await messageService.getByEventId(id, limit);
         const response = messages.map(msg => 
@@ -64,6 +72,10 @@ export class MessageController {
      */
     async getById(req: Request, res: Response) {
         const {id} = await validateParams(req, IdParam);
+        if (!id) {
+            res.status(400).send();
+            return;
+        }
         const message = await messageService.getById(id);
 
         if (message === null) {
@@ -90,6 +102,10 @@ export class MessageController {
      */
     async update(req: Request, res: Response) {
         const {id} = await validateParams(req, IdParam);
+        if (!id) {
+            res.status(400).send();
+            return;
+        }
         const {content} = await validateBody(req, UpdateMessageDto);
         const message = await messageService.update(id, content);
 
@@ -110,20 +126,26 @@ export class MessageController {
             deletedAt: message.deletedAt
         }, { excludeExtraneousValues: true });
 
+        const plainMessage = {
+            id: response.id || message._id.toString(),
+            content: response.content || message.content,
+            userId: response.userId || message.userId,
+            userName: response.userName || message.userName,
+            groupId: response.groupId || message.groupId?.toString(),
+            eventId: response.eventId || message.eventId?.toString(),
+            createdAt: response.createdAt || message.createdAt,
+            updatedAt: response.updatedAt || message.updatedAt,
+            deletedAt: response.deletedAt || message.deletedAt
+        };
+
         // Broadcast update to all subscribers of the group
         if (message.groupId) {
-            const plainMessage = {
-                id: response.id || message._id.toString(),
-                content: response.content || message.content,
-                userId: response.userId || message.userId,
-                userName: response.userName || message.userName,
-                groupId: response.groupId || message.groupId.toString(),
-                eventId: response.eventId || message.eventId?.toString(),
-                createdAt: response.createdAt || message.createdAt,
-                updatedAt: response.updatedAt || message.updatedAt,
-                deletedAt: response.deletedAt || message.deletedAt
-            };
             socketServer.broadcastToGroup(message.groupId.toString(), 'messageUpdated', plainMessage);
+        }
+
+        // Broadcast update to all subscribers of the event
+        if (message.eventId) {
+            socketServer.broadcastToEvent(message.eventId.toString(), 'messageUpdated', plainMessage);
         }
 
         res.status(200).send(response);
@@ -134,6 +156,10 @@ export class MessageController {
      */
     async delete(req: Request, res: Response) {
         const {id} = await validateParams(req, IdParam);
+        if (!id) {
+            res.status(400).send();
+            return;
+        }
         
         // Get message before deleting to know which group to broadcast to
         const message = await messageService.getById(id);
@@ -162,20 +188,26 @@ export class MessageController {
             deletedAt: deletedMessage.deletedAt
         }, { excludeExtraneousValues: true });
 
+        const plainMessage = {
+            id: response.id || deletedMessage._id.toString(),
+            content: response.content || deletedMessage.content,
+            userId: response.userId || deletedMessage.userId,
+            userName: response.userName || deletedMessage.userName,
+            groupId: response.groupId || deletedMessage.groupId?.toString(),
+            eventId: response.eventId || deletedMessage.eventId?.toString(),
+            createdAt: response.createdAt || deletedMessage.createdAt,
+            updatedAt: response.updatedAt || deletedMessage.updatedAt,
+            deletedAt: response.deletedAt || deletedMessage.deletedAt
+        };
+
         // Broadcast deletion to all subscribers of the group
         if (deletedMessage.groupId) {
-            const plainMessage = {
-                id: response.id || deletedMessage._id.toString(),
-                content: response.content || deletedMessage.content,
-                userId: response.userId || deletedMessage.userId,
-                userName: response.userName || deletedMessage.userName,
-                groupId: response.groupId || deletedMessage.groupId.toString(),
-                eventId: response.eventId || deletedMessage.eventId?.toString(),
-                createdAt: response.createdAt || deletedMessage.createdAt,
-                updatedAt: response.updatedAt || deletedMessage.updatedAt,
-                deletedAt: response.deletedAt || deletedMessage.deletedAt
-            };
             socketServer.broadcastToGroup(deletedMessage.groupId.toString(), 'messageDeleted', plainMessage);
+        }
+
+        // Broadcast deletion to all subscribers of the event
+        if (deletedMessage.eventId) {
+            socketServer.broadcastToEvent(deletedMessage.eventId.toString(), 'messageDeleted', plainMessage);
         }
 
         res.status(200).send(response);
