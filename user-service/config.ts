@@ -5,7 +5,7 @@ export const Config = {
     port: parseInt(process.env.PORT || '3000', 10),
     mongo: {
         url: process.env.MONGO_URL || 'mongodb://localhost:27018/',
-        dbName: process.env.MONGO_DB_NAME || 'user_service'
+        dbName: process.env.MONGO_DB_NAME || (process.env.NODE_ENV === 'test' ? 'user-service' : 'user_service')
     },
     cors: {
         origin: process.env.CORS_ORIGIN || '*'

@@ -19,7 +19,6 @@ export default function setupSwagger(app: Express): void {
 
     const jsdocSpecs = swaggerJSDoc(jsdocOptions);
 
-    // Load YAML file from src/docs/swagger.yaml
     const yamlPath = path.join(process.cwd(), "src", "docs", "swagger.yaml");
     let specs: any = jsdocSpecs;
     
@@ -40,7 +39,6 @@ export default function setupSwagger(app: Express): void {
         console.warn("⚠️  Swagger YAML file not found, using fallback");
     }
 
-    // Fallback minimal spec if nothing found
     if (!specs.paths || Object.keys(specs.paths).length === 0) {
         specs.paths = {
             "/status": {

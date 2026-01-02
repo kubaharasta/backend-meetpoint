@@ -25,6 +25,7 @@ const mongo = {
         if (this.client) {
             try {
                 await this.client.db().admin().ping();
+                this.db = this.client.db(Config.mongo.dbName);
                 console.log("Already connected to Mongo.");
                 return;
             } catch (error) {
@@ -36,6 +37,8 @@ const mongo = {
 
         if (!this.client) {
             this.init();
+        } else {
+            this.db = this.client.db(Config.mongo.dbName);
         }
 
         await this.client!.connect();

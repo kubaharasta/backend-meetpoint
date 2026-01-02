@@ -7,12 +7,12 @@ import { ObjectId } from "mongodb";
  */
 export interface UserModel {
     _id: ObjectId;
-    keycloakId: string; // Keycloak user ID (UUID from 'sub' claim)
+    keycloakId: string;
     email?: string;
-    username?: string; // preferred_username from Keycloak
-    firstName?: string; // given_name from Keycloak
-    lastName?: string; // family_name from Keycloak
-    name?: string; // full name from Keycloak
+    username?: string;
+    firstName?: string;
+    lastName?: string;
+    name?: string;
     createdAt?: Date;
     updatedAt?: Date;
 }

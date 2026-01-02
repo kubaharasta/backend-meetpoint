@@ -66,6 +66,9 @@ export const userService = {
     async update(id: string, data: UpdateUserDto): Promise<WithId<UserModel> | null> {
         if (!ObjectId.isValid(id)) return null;
 
+        const existingUser = await this.collection.findOne({_id: new ObjectId(id)});
+        if (!existingUser) return null;
+
         const set: any = {};
         if (data.email !== undefined) set.email = data.email;
         if (data.username !== undefined) set.username = data.username;
@@ -74,12 +77,11 @@ export const userService = {
         if (data.name !== undefined) set.name = data.name;
         set.updatedAt = new Date();
 
-        const result = await this.collection.findOneAndUpdate(
+        await this.collection.updateOne(
             { _id: new ObjectId(id) },
-            { $set: set },
-            { returnDocument: "after" }
+            { $set: set }
         );
-        return result.value ?? null;    
+        return await this.collection.findOne({ _id: new ObjectId(id) });
     },
 
     /**
@@ -87,6 +89,9 @@ export const userService = {
      * Used for synchronizing user data from Keycloak.
      */
     async updateByKeycloakId(keycloakId: string, data: UpdateUserDto): Promise<WithId<UserModel> | null> {
+        const existingUser = await this.collection.findOne({keycloakId});
+        if (!existingUser) return null;
+
         const set: any = {};
         if (data.email !== undefined) set.email = data.email;
         if (data.username !== undefined) set.username = data.username;
@@ -95,12 +100,11 @@ export const userService = {
         if (data.name !== undefined) set.name = data.name;
         set.updatedAt = new Date();
 
-        const result = await this.collection.findOneAndUpdate(
+        await this.collection.updateOne(
             { keycloakId },
-            { $set: set },
-            { returnDocument: "after" }
+            { $set: set }
         );
-        return result.value ?? null;
+        return await this.collection.findOne({ keycloakId });
     },
 
     /**
@@ -121,7 +125,6 @@ export const userService = {
         const existing = await this.getByKeycloakId(keycloakId);
         
         if (existing) {
-            // Update existing user
             const updated = await this.updateByKeycloakId(keycloakId, {
                 email: data.email,
                 username: data.username,
@@ -129,13 +132,11 @@ export const userService = {
                 lastName: data.lastName,
                 name: data.name
             });
-            // If update failed, return existing user
             if (!updated) {
                 return existing;
             }
             return updated;
         } else {
-            // Create new user
             return this.create(data);
         }
     },

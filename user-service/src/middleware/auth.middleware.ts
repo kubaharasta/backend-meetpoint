@@ -24,7 +24,6 @@ export const authenticate = async (
         const decodedToken = await keycloakService.validateToken(token);
         const keycloakUserInfo = keycloakService.getUserInfo(decodedToken);
 
-        // Synchronize user with database (create or update)
         const dbUser = await userService.createOrUpdateByKeycloakId(
             keycloakUserInfo.id,
             {
@@ -37,7 +36,6 @@ export const authenticate = async (
             }
         );
 
-        // Attach both Keycloak info and database user to request
         (req as any).user = {
             ...keycloakUserInfo,
             dbId: dbUser._id.toString(),
