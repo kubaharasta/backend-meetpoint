@@ -4,7 +4,8 @@ import { useAuth } from './useAuth';
 const API_BASE_URLS = {
   events: 'http://localhost:5001',
   groups: 'http://localhost:5002',
-  users: 'http://localhost:5003'
+  users: 'http://localhost:5003',
+  chat: 'http://localhost:5004'
 };
 
 export function useApi() {
@@ -28,7 +29,7 @@ export function useApi() {
     return {};
   };
 
-  const apiCall = async (service: 'events' | 'groups' | 'users', endpoint: string, options: any = {}) => {
+  const apiCall = async (service: 'events' | 'groups' | 'users' | 'chat', endpoint: string, options: any = {}) => {
     const baseURL = API_BASE_URLS[service];
     const url = `${baseURL}${endpoint}`;
     
@@ -86,7 +87,10 @@ export function useApi() {
     updateUser: (id: string, data: any) => apiCall('users', `/users/${id}`, { method: 'PUT', data }),
     deleteUser: (id: string) => apiCall('users', `/users/${id}`, { method: 'DELETE' }),
     
-    getCurrentUser: () => apiCall('users', '/auth/me')
+    getCurrentUser: () => apiCall('users', '/auth/me'),
+    
+    updateMessage: (id: string, content: string) => apiCall('chat', `/messages/${id}`, { method: 'PUT', data: { content } }),
+    deleteMessage: (id: string) => apiCall('chat', `/messages/${id}`, { method: 'DELETE' })
   };
 }
 

@@ -80,6 +80,26 @@ services:
     networks:
       - app-net
 
+  chat-service:
+    build:
+      context: ./chat-service
+      dockerfile: Dockerfile
+    ports:
+      - "5004:3000"
+    environment:
+      - PORT=3000
+      - MONGO_URL=mongodb://mongo:27017/
+      - MONGO_DB_NAME=chat_service
+      - CORS_ORIGIN=http://localhost:3000,http://localhost:5173
+      - KEYCLOAK_BASE_URL=http://keycloak:8080
+      - KEYCLOAK_REALM=meetpoint
+      - KEYCLOAK_CLIENT_ID=chat-service
+    depends_on:
+      - mongo
+      - keycloak
+    networks:
+      - app-net
+
   frontend:
     build:
       context: ./frontend

@@ -33,6 +33,10 @@
 
     <p v-if="group?.description" class="group-description">{{ group.description }}</p>
 
+    <div v-if="group?.id" class="chat-section">
+      <GroupChat :groupId="group.id" />
+    </div>
+
     <div class="events-section">
       <h2>Akce</h2>
       <div v-if="loading" class="loading">Načítání...</div>
@@ -140,6 +144,7 @@ import GroupModal from '@/components/GroupModal.vue';
 import GroupMembersModal from '@/components/GroupMembersModal.vue';
 import EventModal from '@/components/EventModal.vue';
 import EventDetailModal from '@/components/EventDetailModal.vue';
+import GroupChat from '@/components/GroupChat.vue';
 import ConfirmModal from '@/components/ConfirmModal.vue';
 
 const route = useRoute();
@@ -641,6 +646,10 @@ onMounted(async () => {
 
 .detail-item strong {
   color: var(--text-primary, #2c3e50);
+}
+
+.chat-section {
+  margin: 2rem 0;
 }
 
 /* Button styles are now global in main.css */
