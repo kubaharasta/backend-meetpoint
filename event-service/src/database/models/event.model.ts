@@ -1,7 +1,7 @@
 import { ObjectId } from "mongodb";
 
 export interface Vote {
-    userId: ObjectId;
+    userId: ObjectId | string; // Can be ObjectId (legacy) or string (UUID from Keycloak)
     votedAt?: Date;
 }
 

@@ -32,11 +32,11 @@ server.get("/", homepageController.homepage);
 const eventController = new EventController();
 server.get("/events", eventController.getAll);
 server.get("/events/:id", eventController.getById);
-server.post("/events", eventController.create);
-server.put("/events/:id", eventController.update);
-server.delete("/events/:id", eventController.delete);
-server.post("/events/:id/vote", eventController.voteForOption);
-server.post("/events/:id/unvote", eventController.unvoteFromOption);
+server.post("/events", auth.authenticate(), eventController.create);
+server.put("/events/:id", auth.authenticate(), eventController.update);
+server.delete("/events/:id", auth.authenticate(), eventController.delete);
+server.post("/events/:id/vote", auth.authenticate(), eventController.voteForOption);
+server.post("/events/:id/unvote", auth.authenticate(), eventController.unvoteFromOption);
 
 server.get("/status", (_req, res) => res.status(200).json({status: "OK"}));
 

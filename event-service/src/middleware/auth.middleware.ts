@@ -1,6 +1,5 @@
 /**
  * Authentication middleware for Keycloak JWT token validation.
- * Currently not used - will be applied to routes later.
  */
 import {Config} from "../../config";
 
@@ -17,7 +16,10 @@ const client = jwksClient({
  */
 const getKey = (header, callback) => {
     client.getSigningKey(header.kid, (err, key) => {
-        if (err) return callback(err);
+        if (err) {
+            console.error('Failed to get signing key from Keycloak:', err);
+            return callback(err);
+        }
         const signingKey = key.getPublicKey();
         callback(null, signingKey);
     });
@@ -29,8 +31,11 @@ const getKey = (header, callback) => {
 const jwtVerify = (accessToken: string, key, options) => {
     return new Promise((resolve, reject) => {
         jwt.verify(accessToken, key, options, (err, decoded) => {
-            if (err) return reject(err)
-            resolve(decoded)
+            if (err) {
+                console.error('JWT verification failed:', err.message);
+                return reject(err);
+            }
+            resolve(decoded);
         });
     });
 }
@@ -56,18 +61,66 @@ export const oAuthModel = {
     /**
      * Validates access token by verifying JWT signature and issuer.
      * Returns token data with user information for use in request handlers.
+     * In test environment, accepts mock tokens in format "test-{userId}".
      */
     async getAccessToken(accessToken: string) {
-        const options = {
-            algorithms: ['RS256'],
-            issuer: `${Config.keycloak.issuerUrl}/realms/${Config.keycloak.realm}`,
+        // Allow mock tokens for testing (format: "test-{userId}")
+        if (process.env.NODE_ENV === 'test' && accessToken.startsWith('test-')) {
+            const userId = accessToken.replace('test-', '');
+            return {
+                accessToken,
+                client: { id: Config.keycloak.clientId },
+                user: {
+                    id: userId,
+                    username: `testuser-${userId}`,
+                    name: `Test User ${userId}`,
+                    email: `test${userId}@test.com`,
+                    roles: []
+                },
+                accessTokenExpiresAt: new Date(Date.now() + 3600000), // 1 hour from now
+            };
         }
-        const decodedToken = await jwtVerify(accessToken, getKey, options) as any;
-        return {
-            accessToken,
-            client: { id: Config.keycloak.clientId },
-            user: parseUserDataFromToken(decodedToken),
-            accessTokenExpiresAt: new Date(decodedToken.exp * 1000),
+
+        // Accept both localhost and keycloak hostname for issuer (for Docker vs localhost)
+        // Frontend connects to localhost:8080, but backend in Docker sees keycloak:8080
+        const issuerUrl = Config.keycloak.issuerUrl || Config.keycloak.baseUrl;
+        const expectedIssuer = `${issuerUrl}/realms/${Config.keycloak.realm}`;
+        // Also accept localhost version if backend is in Docker but frontend uses localhost
+        const localhostIssuer = issuerUrl?.replace('keycloak:8080', 'localhost:8080') || issuerUrl;
+        const alternativeIssuer = localhostIssuer !== issuerUrl ? `${localhostIssuer}/realms/${Config.keycloak.realm}` : null;
+        
+        // Try with expected issuer first
+        let options: any = {
+            algorithms: ['RS256'],
+            issuer: expectedIssuer,
+        };
+        
+        try {
+            const decodedToken = await jwtVerify(accessToken, getKey, options) as any;
+            return {
+                accessToken,
+                client: { id: Config.keycloak.clientId },
+                user: parseUserDataFromToken(decodedToken),
+                accessTokenExpiresAt: new Date(decodedToken.exp * 1000),
+            }
+        } catch (firstError: any) {
+            // If first attempt fails and we have alternative issuer, try that
+            if (alternativeIssuer && (firstError.message?.includes('issuer') || firstError.message?.includes('invalid'))) {
+                options.issuer = alternativeIssuer;
+                try {
+                    const decodedToken = await jwtVerify(accessToken, getKey, options) as any;
+                    return {
+                        accessToken,
+                        client: { id: Config.keycloak.clientId },
+                        user: parseUserDataFromToken(decodedToken),
+                        accessTokenExpiresAt: new Date(decodedToken.exp * 1000),
+                    }
+                } catch (secondError: any) {
+                    throw new Error(`Invalid token: ${secondError.message}`);
+                }
+            }
+            // If JWT verification fails, throw error that will be handled by express-oauth-server
+            throw new Error(`Invalid token: ${firstError.message}`);
         }
     },
 

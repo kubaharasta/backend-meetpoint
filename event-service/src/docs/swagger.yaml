@@ -65,6 +65,8 @@ paths:
       tags:
         - Events
       summary: Create a new event
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -97,6 +99,12 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: Conflict (resource already exists)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized (missing or invalid token)
           content:
             application/json:
               schema:
@@ -148,6 +156,8 @@ paths:
       tags:
         - Events
       summary: Update event
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -163,6 +173,12 @@ paths:
                 $ref: '#/components/schemas/Event'
         '400':
           description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized (missing or invalid token)
           content:
             application/json:
               schema:
@@ -183,9 +199,17 @@ paths:
       tags:
         - Events
       summary: Delete event
+      security:
+        - bearerAuth: []
       responses:
         '204':
           description: Deleted
+        '401':
+          description: Unauthorized (missing or invalid token)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Not found
           content:
@@ -210,6 +234,8 @@ paths:
       tags:
         - Events
       summary: Vote for an event option
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -220,12 +246,8 @@ paths:
                 optionIndex:
                   type: number
                   description: Index of the option to vote for
-                userId:
-                  type: string
-                  description: User's MongoDB ObjectId
               required:
                 - optionIndex
-                - userId
       responses:
         '200':
           description: Vote recorded successfully
@@ -235,6 +257,12 @@ paths:
                 $ref: '#/components/schemas/Event'
         '400':
           description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized (missing or invalid token)
           content:
             application/json:
               schema:
@@ -263,6 +291,8 @@ paths:
       tags:
         - Events
       summary: Remove vote from an event option
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -273,12 +303,8 @@ paths:
                 optionIndex:
                   type: number
                   description: Index of the option to unvote from
-                userId:
-                  type: string
-                  description: User's MongoDB ObjectId
               required:
                 - optionIndex
-                - userId
       responses:
         '200':
           description: Vote removed successfully
@@ -288,6 +314,12 @@ paths:
                 $ref: '#/components/schemas/Event'
         '400':
           description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized (missing or invalid token)
           content:
             application/json:
               schema:
@@ -306,6 +338,12 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token from Keycloak authentication
   schemas:
     ErrorResponse:
       type: object

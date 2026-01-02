@@ -59,6 +59,9 @@ export const eventService = {
     async update(id: string, data: UpdateEventDto): Promise<WithId<EventModel> | null> {
         if (!ObjectId.isValid(id)) return null;
 
+        const existingEvent = await this.collection.findOne({_id: new ObjectId(id)});
+        if (!existingEvent) return null;
+
         const set: any = {};
         if (data.title !== undefined) set.title = data.title;
         if (data.description !== undefined) set.description = data.description;
@@ -69,9 +72,6 @@ export const eventService = {
 
         // If dates are being updated, preserve votes for existing dates
         if (data.dates !== undefined && Array.isArray(data.dates) && data.dates.length > 0) {
-            const existingEvent = await this.collection.findOne({_id: new ObjectId(id)});
-            if (!existingEvent) return null;
-
             const updatedOptions = data.dates.map(newDate => {
                 const newDateMs = new Date(newDate).getTime();
                 
@@ -102,12 +102,11 @@ export const eventService = {
             set.options = updatedOptions;
         }
 
-        const result = await this.collection.findOneAndUpdate(
+        await this.collection.updateOne(
             { _id: new ObjectId(id) },
-            { $set: set },
-            { returnDocument: "after" }
+            { $set: set }
         );
-        return result.value ?? null;    
+        return await this.collection.findOne({ _id: new ObjectId(id) });    
     },
 
     /**
@@ -119,23 +118,30 @@ export const eventService = {
         return this.collection.deleteOne({_id: new ObjectId(id)});
     },
 
+    /**
+     * Adds a vote to a specific event option.
+     * Prevents duplicate votes from the same user for the same option.
+     * Returns the updated event or null if event/option not found.
+     */
     async voteForOption(eventId: string, optionIndex: number, userId: string): Promise<WithId<EventModel> | null> {
         if (!ObjectId.isValid(eventId)) return null;
-        if (!ObjectId.isValid(userId)) return null;
+        if (!userId || typeof userId !== 'string') return null;
         
         const event = await this.collection.findOne({_id: new ObjectId(eventId)});
-        if (!event || !event.options[optionIndex]) return null;
+        if (!event || !event.options || !event.options[optionIndex]) return null;
 
         const option = event.options[optionIndex];
-        const userObjectId = new ObjectId(userId);
-        
-        const hasVoted = option.votes.some(v => v.userId.equals(userObjectId));
+        // userId is stored as string (can be ObjectId string or UUID), so we compare as strings
+        const hasVoted = option.votes.some(v => {
+            const voteUserId = v.userId instanceof ObjectId ? v.userId.toString() : v.userId;
+            return voteUserId === userId;
+        });
         if (hasVoted) {
             return event;
         }
 
         option.votes.push({
-            userId: userObjectId,
+            userId: userId, // Store as string (UUID or ObjectId string)
             votedAt: new Date()
         });
 
@@ -152,16 +158,24 @@ export const eventService = {
         return result.value ?? event;
     },
 
+    /**
+     * Removes a vote from a specific event option.
+     * Returns the updated event or null if event/option not found.
+     */
     async unvoteFromOption(eventId: string, optionIndex: number, userId: string): Promise<WithId<EventModel> | null> {
         if (!ObjectId.isValid(eventId)) return null;
-        if (!ObjectId.isValid(userId)) return null;
+        if (!userId || typeof userId !== 'string') return null;
         
         const event = await this.collection.findOne({_id: new ObjectId(eventId)});
         if (!event || !event.options[optionIndex]) return null;
 
-        const userObjectId = new ObjectId(userId);
         const option = event.options[optionIndex];
-        option.votes = option.votes.filter(v => !v.userId.equals(userObjectId));
+        // userId is stored as string (can be ObjectId string or UUID), so we compare as strings
+        option.votes = option.votes.filter(v => {
+            const voteUserId = v.userId instanceof ObjectId ? v.userId.toString() : (v.userId?.toString() || v.userId);
+            const compareUserId = userId?.toString() || userId;
+            return voteUserId !== compareUserId;
+        });
 
         const result = await this.collection.findOneAndUpdate(
             { _id: new ObjectId(eventId) },

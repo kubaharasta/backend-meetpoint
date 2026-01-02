@@ -111,7 +111,10 @@ const currentUser = ref<any>(null);
 const allUsers = ref<any[]>([]);
 
 const currentUserId = computed(() => {
-  return currentUser.value?.id || null;
+  // Use Keycloak UUID from auth token (sub claim) for voting, as votes store Keycloak UUID
+  // This is more reliable than using currentUser.value?.id which might be MongoDB ObjectId
+  const auth = useAuth();
+  return auth.getUserId() || currentUser.value?.keycloakId || currentUser.value?.id || null;
 });
 
 const isDeadlinePassed = computed(() => {
@@ -156,8 +159,19 @@ const loadAllUsers = async () => {
 };
 
 const getUserDisplayName = (userId: string) => {
-  const user = allUsers.value.find(u => u.id === userId);
-  if (!user) return 'Neznámý uživatel';
+  if (!userId) return 'Neznámý uživatel';
+  // Normalize userId to string for comparison
+  // userId from votes is Keycloak UUID, so we need to find user by keycloakId
+  const userIdStr = typeof userId === 'string' ? userId : userId?.toString();
+  const user = allUsers.value.find(u => {
+    // Try to match by keycloakId first (UUID from Keycloak), then by id (MongoDB ObjectId)
+    const keycloakId = u.keycloakId || u.keycloak_id;
+    const uId = typeof u.id === 'string' ? u.id : u.id?.toString();
+    return keycloakId === userIdStr || uId === userIdStr;
+  });
+  if (!user) {
+    return 'Neznámý uživatel';
+  }
   return user.username || user.name || user.email || 'Neznámý uživatel';
 };
 
@@ -181,9 +195,9 @@ const toggleVote = async (optionIndex: number) => {
     error.value = null;
 
     if (voted) {
-      await api.unvoteFromOption(event.id, optionIndex, currentUserId.value);
+      await api.unvoteFromOption(event.id, optionIndex);
     } else {
-      await api.voteForOption(event.id, optionIndex, currentUserId.value);
+      await api.voteForOption(event.id, optionIndex);
     }
 
     const updatedEvent = await api.getEvent(event.id);

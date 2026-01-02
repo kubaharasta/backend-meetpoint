@@ -410,9 +410,12 @@ const getFinalTerm = (event: any) => {
 };
 
 const hasUserVoted = (event: any) => {
-  if (!currentUser.value || !event || !event.options) return false;
+  if (!event || !event.options) return false;
   
-  const userId = currentUser.value.id;
+  // Use Keycloak UUID from auth token (sub claim) for voting, as votes store Keycloak UUID
+  const userId = auth.getUserId();
+  if (!userId) return false;
+  
   return event.options.some((option: any) => {
     if (!option.votes || option.votes.length === 0) return false;
     return option.votes.some((vote: any) => {

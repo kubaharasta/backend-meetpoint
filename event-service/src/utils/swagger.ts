@@ -21,33 +21,42 @@ export default function setupSwagger(app: Express): void {
 
     // Load YAML file from src/docs/swagger.yaml
     const yamlPath = path.join(process.cwd(), "src", "docs", "swagger.yaml");
-    let specs: any = jsdocSpecs;
+    let specs: any = null;
     
     if (fs.existsSync(yamlPath)) {
         try {
-            const fileSpec = yaml.load(fs.readFileSync(yamlPath, "utf8")) as any;
-            specs = {
-                ...jsdocSpecs,
-                ...fileSpec,
-                paths: { ...(jsdocSpecs.paths || {}), ...(fileSpec.paths || {}) },
-                components: { ...(jsdocSpecs.components || {}), ...(fileSpec.components || {}) },
-            };
+            const yamlContent = fs.readFileSync(yamlPath, "utf8");
+            const fileSpec = yaml.load(yamlContent) as any;
+            // Use YAML spec directly - it contains all the API documentation
+            specs = fileSpec;
+            const pathKeys = Object.keys(fileSpec.paths || {});
             console.log(`✅ Loaded Swagger YAML from: ${yamlPath}`);
-        } catch (err) {
-            console.error("Failed to parse swagger.yaml:", err);
+            console.log(`   Found ${pathKeys.length} paths: ${pathKeys.join(", ")}`);
+        } catch (err: any) {
+            console.error("Failed to parse swagger.yaml:", err.message);
+            console.error("Error details:", err);
+            specs = jsdocSpecs;
         }
     } else {
-        console.warn("⚠️  Swagger YAML file not found, using fallback");
+        console.warn(`⚠️  Swagger YAML file not found at: ${yamlPath}, using JSDoc only`);
+        specs = jsdocSpecs;
     }
 
     // Fallback minimal spec if nothing found
-    if (!specs.paths || Object.keys(specs.paths).length === 0) {
-        specs.paths = {
-            "/status": {
-                get: {
-                    tags: ["Health"],
-                    summary: "Health check",
-                    responses: { "200": { description: "OK" } }
+    if (!specs || !specs.paths || Object.keys(specs.paths).length === 0) {
+        specs = {
+            openapi: "3.0.0",
+            info: {
+                title: "MeetPoint API",
+                version: "1.0.0"
+            },
+            paths: {
+                "/status": {
+                    get: {
+                        tags: ["Health"],
+                        summary: "Health check",
+                        responses: { "200": { description: "OK" } }
+                    }
                 }
             }
         };
