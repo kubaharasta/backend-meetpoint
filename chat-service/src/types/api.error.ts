@@ -1,11 +1,14 @@
+/**
+ * Custom error class for API errors with HTTP status codes.
+ * Used by error middleware to return appropriate HTTP responses.
+ */
 export class ApiError extends Error {
-    statusCode: number;
-    name: string;
+    public statusCode: number;
 
-    constructor(message: string, statusCode: number = 500, name: string = "ApiError") {
+    constructor(name: string, message: string, statusCode: number) {
         super(message);
-        this.statusCode = statusCode;
         this.name = name;
+        this.statusCode = statusCode;
         Error.captureStackTrace(this, this.constructor);
     }
 }

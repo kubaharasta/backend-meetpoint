@@ -3,12 +3,12 @@ import { ObjectId } from "mongodb";
 export interface MessageModel {
     _id: ObjectId;
     content: string;
-    userId: string; // Keycloak user ID (UUID), not MongoDB ObjectId
-    userName?: string; // Optional: cached username for display
-    groupId?: ObjectId; // For group chat messages
-    eventId?: ObjectId; // For event chat messages
+    userId: string;
+    userName?: string;
+    groupId?: ObjectId;
+    eventId?: ObjectId;
     createdAt: Date;
     updatedAt?: Date;
-    deletedAt?: Date; // Soft delete - if set, message is deleted
+    deletedAt?: Date;
 }
 

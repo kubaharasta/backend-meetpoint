@@ -11,6 +11,7 @@ const port = Config.port;
  * Initializes the application: connects to MongoDB, creates HTTP server, and starts Socket.io.
  */
 async function init() {
+    mongo.init();
     await mongo.connect();
 
     const httpServer = createServer(server);

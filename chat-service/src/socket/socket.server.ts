@@ -13,8 +13,8 @@ interface SocketInfo {
 
 let sockets: Record<string, SocketInfo> = {};
 let io: Server | null = null;
-let groupSubscriptions: Map<string, Array<string>> = new Map(); // groupId -> socketIds
-let eventSubscriptions: Map<string, Array<string>> = new Map(); // eventId -> socketIds
+let groupSubscriptions: Map<string, Array<string>> = new Map();
+let eventSubscriptions: Map<string, Array<string>> = new Map();
 
 export const socketServer = {
     init(httpServer: http.Server) {

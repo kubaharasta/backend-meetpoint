@@ -25,6 +25,7 @@ const mongo = {
         if (this.client) {
             try {
                 await this.client.db().admin().ping();
+                this.db = this.client.db(Config.mongo.dbName);
                 console.log("Already connected to Mongo.");
                 return;
             } catch (error) {
@@ -38,10 +39,12 @@ const mongo = {
             this.init();
         }
 
+        if (this.client && Config.mongo.dbName) {
+            this.db = this.client.db(Config.mongo.dbName);
+        }
+
         await this.client!.connect();
         console.log("Connected to Mongo.");
-        console.log("MongoDB Database:", this.db?.databaseName);
-        console.log("MongoDB URL:", Config.mongo.url);
     },
 
     async disconnect() {
@@ -50,8 +53,6 @@ const mongo = {
         }
     },
 };
-
-mongo.init();
 
 export default mongo;
 

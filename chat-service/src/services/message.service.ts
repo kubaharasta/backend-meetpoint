@@ -72,17 +72,20 @@ export const messageService = {
      */
     async update(id: string, content: string): Promise<WithId<MessageModel> | null> {
         if (!ObjectId.isValid(id)) return null;
-        const result = await this.collection.findOneAndUpdate(
+
+        const existingMessage = await this.collection.findOne({ _id: new ObjectId(id) });
+        if (!existingMessage) return null;
+
+        await this.collection.updateOne(
             { _id: new ObjectId(id) },
             { 
                 $set: { 
                     content,
                     updatedAt: new Date()
                 } 
-            },
-            { returnDocument: "after" }
+            }
         );
-        return result ?? null;
+        return await this.collection.findOne({ _id: new ObjectId(id) });
     },
 
     /**
@@ -91,16 +94,22 @@ export const messageService = {
      */
     async delete(id: string): Promise<WithId<MessageModel> | null> {
         if (!ObjectId.isValid(id)) return null;
-        const result = await this.collection.findOneAndUpdate(
-            { _id: new ObjectId(id), deletedAt: { $exists: false } }, // Only delete if not already deleted
+
+        const existingMessage = await this.collection.findOne({ 
+            _id: new ObjectId(id), 
+            deletedAt: { $exists: false } 
+        });
+        if (!existingMessage) return null;
+
+        await this.collection.updateOne(
+            { _id: new ObjectId(id) },
             { 
                 $set: { 
                     deletedAt: new Date()
                 } 
-            },
-            { returnDocument: "after" }
+            }
         );
-        return result ?? null;
+        return await this.collection.findOne({ _id: new ObjectId(id) });
     },
 };
 
