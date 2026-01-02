@@ -1,0 +1,157 @@
+openapi: 3.0.0
+info:
+  title: MeetPoint API
+  version: "1.0.0"
+  description: API Swagger documentation for MeetPoint - Chat Service
+servers:
+  - url: http://localhost:5004
+paths:
+  /status:
+    get:
+      tags:
+        - Health
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /messages/group/{id}:
+    get:
+      tags:
+        - Messages
+      summary: Get messages for a group
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 24
+            maxLength: 24
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 100
+      responses:
+        '200':
+          description: Array of messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MessageResponse'
+
+  /messages/event/{id}:
+    get:
+      tags:
+        - Messages
+      summary: Get messages for an event
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 24
+            maxLength: 24
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 100
+      responses:
+        '200':
+          description: Array of messages
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MessageResponse'
+
+  /messages/{id}:
+    get:
+      tags:
+        - Messages
+      summary: Get a message by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 24
+            maxLength: 24
+      responses:
+        '200':
+          description: Message
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '404':
+          description: Message not found
+    delete:
+      tags:
+        - Messages
+      summary: Delete a message by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            minLength: 24
+            maxLength: 24
+      responses:
+        '204':
+          description: Message deleted
+        '404':
+          description: Message not found
+
+components:
+  schemas:
+    MessageResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        content:
+          type: string
+        userId:
+          type: string
+        userName:
+          type: string
+        groupId:
+          type: string
+          nullable: true
+        eventId:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: string
+        message:
+          type: string
+
