@@ -65,6 +65,8 @@ paths:
       tags:
         - Groups
       summary: Create a new group
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -85,6 +87,12 @@ paths:
                 $ref: '#/components/schemas/Group'
         '400':
           description: Bad request (invalid JSON / missing required fields)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
           content:
             application/json:
               schema:
@@ -148,6 +156,8 @@ paths:
       tags:
         - Groups
       summary: Update group
+      security:
+        - bearerAuth: []
       requestBody:
         required: true
         content:
@@ -163,6 +173,12 @@ paths:
                 $ref: '#/components/schemas/Group'
         '400':
           description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized
           content:
             application/json:
               schema:
@@ -183,9 +199,17 @@ paths:
       tags:
         - Groups
       summary: Delete group
+      security:
+        - bearerAuth: []
       responses:
         '204':
           description: Deleted
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: Not found
           content:
@@ -200,6 +224,12 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT token from Keycloak authentication
   schemas:
     ErrorResponse:
       type: object
@@ -249,15 +279,13 @@ components:
           type: string
         description:
           type: string
-        creatorId:
-          type: string
         members:
           type: array
           items:
             type: string
       required:
         - name
-        - creatorId
+      description: creatorId is extracted from the authenticated JWT token, not from request body
 
     GroupUpdate:
       type: object

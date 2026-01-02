@@ -17,8 +17,12 @@ export const groupService = {
     /**
      * Creates a new group with the provided data.
      * Converts member IDs to ObjectIds.
+     * creatorId must be provided (set by controller from JWT token).
      */
     async create(data: CreateGroupDto): Promise<WithId<GroupModel>> {
+        if (!data.creatorId) {
+            throw new Error('creatorId is required');
+        }
         const doc: Partial<GroupModel> = {
             _id: new ObjectId(),
             name: data.name,
@@ -56,6 +60,9 @@ export const groupService = {
     async update(id: string, data: UpdateGroupDto): Promise<WithId<GroupModel> | null> {
         if (!ObjectId.isValid(id)) return null;
 
+        const existingGroup = await this.collection.findOne({_id: new ObjectId(id)});
+        if (!existingGroup) return null;
+
         const set: any = {};
         if (data.name !== undefined) set.name = data.name;
         if (data.description !== undefined) set.description = data.description;
@@ -63,12 +70,11 @@ export const groupService = {
         if (data.creatorId !== undefined) set.creatorId = data.creatorId;
         set.updatedAt = new Date();
 
-        const result = await this.collection.findOneAndUpdate(
+        await this.collection.updateOne(
             { _id: new ObjectId(id) },
-            { $set: set },
-            { returnDocument: "after" }
+            { $set: set }
         );
-        return result.value ?? null;    
+        return await this.collection.findOne({ _id: new ObjectId(id) });
     },
 
     /**

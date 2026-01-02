@@ -10,6 +10,7 @@ import {
 /**
  * DTO for creating a new group (POST /groups).
  * Validates required fields and member IDs.
+ * creatorId is extracted from the authenticated JWT token, not from request body.
  */
 export class CreateGroupDto {
     @IsNotEmpty()
@@ -20,9 +21,9 @@ export class CreateGroupDto {
     @Length(0, 1000)
     description?: string;
 
-    @IsNotEmpty()
+    @IsOptional()
     @IsString()
-    creatorId: string;
+    creatorId?: string; // Set by controller from JWT token
 
     @IsOptional()
     @IsArray()

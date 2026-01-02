@@ -32,9 +32,9 @@ server.get("/", homepageController.homepage);
 const groupController = new GroupController();
 server.get("/groups", groupController.getAll);
 server.get("/groups/:id", groupController.getById);
-server.post("/groups", groupController.create);
-server.put("/groups/:id", groupController.update);
-server.delete("/groups/:id", groupController.delete);
+server.post("/groups", auth.authenticate(), groupController.create);
+server.put("/groups/:id", auth.authenticate(), groupController.update);
+server.delete("/groups/:id", auth.authenticate(), groupController.delete);
 
 server.get("/status", (_req, res) => res.status(200).json({status: "OK"}));
 
