@@ -24,16 +24,13 @@ export function useAuth() {
     const init = async () => {
         try {
             const issuerUri = `${config.keycloak.baseUrl}/realms/${config.keycloak.realm}`;
-            console.log('Initializing Keycloak with issuer:', issuerUri);
-            // Fetches .well-known/openid-configuration from Keycloak
             authConfig = await client.discovery(
                 new URL(issuerUri),
                 config.keycloak.clientId!,
                 undefined,
                 undefined,
-                { execute: [client.allowInsecureRequests] } // Allow HTTP for localhost
+                { execute: [client.allowInsecureRequests] }
             );
-            console.log('Keycloak initialized successfully');
         } catch (err) {
             console.error('Keycloak initialization error:', err);
             error.value = `Chyba při inicializaci Keycloak: ${err instanceof Error ? err.message : 'Neznámá chyba'}`;
@@ -70,15 +67,8 @@ export function useAuth() {
             localStorage.setItem('state', client.randomState())
             parameters.state = localStorage.getItem('state')!
 
-            console.log('Redirecting to Keycloak with:', {
-                redirect_uri: config.keycloak.redirectUri,
-                clientId: config.keycloak.clientId,
-                realm: config.keycloak.realm
-            });
-
             let redirectTo: URL = client.buildAuthorizationUrl(authConfig, parameters)
-            console.log('Redirect URL:', redirectTo.href);
-            window.location.href = redirectTo.href; // Redirect to Keycloak
+            window.location.href = redirectTo.href;
         } catch (err) {
             console.error('Login error:', err);
             error.value = `Chyba při přihlášení: ${err instanceof Error ? err.message : 'Neznámá chyba'}`;
@@ -343,15 +333,11 @@ export function useAuth() {
         
         if (idTokenHint) {
             logoutUrl.searchParams.set('id_token_hint', idTokenHint);
-            console.log('Using id_token_hint for logout');
         } else {
             console.warn('No id_token available for logout');
         }
         
-        // Use post_logout_redirect_uri for proper redirect after logout
         logoutUrl.searchParams.set('post_logout_redirect_uri', window.location.origin + '/');
-        
-        console.log('Logout URL:', logoutUrl.href);
         
         // Clear local state and storage before redirect
         state.authenticated = false;

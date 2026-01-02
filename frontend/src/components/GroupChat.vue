@@ -326,7 +326,6 @@ onMounted(() => {
   // Wait for connection before subscribing
   const subscribeWhenConnected = () => {
     if (connected.value && socket.value?.connected) {
-      console.log('Subscribing to group after connection');
       subscribeToGroup(props.groupId);
       scrollToBottom();
     } else {

@@ -68,9 +68,6 @@ export function useChat(): UseChatReturn {
           userId,
           userName,
         });
-        
-        // Emit connection event for components to react
-        socket.value.emit('_internal_connected');
       });
 
       socket.value.on('disconnect', () => {

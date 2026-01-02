@@ -1,4 +1,3 @@
-// router/index.ts - Vue Router with OAuth callback route
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 import LoginCallbackView from '../views/LoginCallbackView.vue'
@@ -22,7 +21,6 @@ const router = createRouter({
       component: () => import('../views/GroupDetailView.vue'),
     },
     {
-      // OAuth2 callback - Keycloak redirects here after login
       path: '/login-callback',
       name: 'login-callback',
       component: LoginCallbackView,

@@ -672,6 +672,5 @@ onMounted(async () => {
   margin: 2rem 0;
 }
 
-/* Button styles are now global in main.css */
 </style>
 
