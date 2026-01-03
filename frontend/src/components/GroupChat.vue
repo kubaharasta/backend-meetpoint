@@ -464,11 +464,12 @@ onUnmounted(() => {
 .message {
   padding: 0.75rem;
   border-radius: 8px;
-  background: var(--bg-secondary);
+  background: var(--bg-tertiary, #ecf0f1);
   position: relative;
   width: fit-content;
   min-width: 100px;
   max-width: 100%;
+  color: var(--text-primary, #2c3e50);
 }
 
 .message.own-message {
@@ -485,10 +486,19 @@ onUnmounted(() => {
   max-width: 100%;
 }
 
+.dark .message-deleted {
+  background: #3d3d3d !important;
+  color: #b0b0b0 !important;
+}
+
 .message-deleted-content {
   font-size: 0.8rem;
   color: #757575;
   font-style: italic;
+}
+
+.dark .message-deleted-content {
+  color: #b0b0b0;
 }
 
 .message-header {
@@ -502,6 +512,8 @@ onUnmounted(() => {
 
 .message-author {
   font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text-primary, #2c3e50);
 }
 
 .message.own-message .message-author {
@@ -517,6 +529,11 @@ onUnmounted(() => {
 .message-time {
   font-size: 0.75rem;
   opacity: 0.7;
+  color: var(--text-secondary, #7f8c8d);
+}
+
+.message.own-message .message-time {
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .message-edited {
@@ -528,6 +545,11 @@ onUnmounted(() => {
 .message-content {
   word-wrap: break-word;
   line-height: 1.4;
+  color: var(--text-primary, #2c3e50);
+}
+
+.message.own-message .message-content {
+  color: white;
 }
 
 
@@ -579,8 +601,13 @@ onUnmounted(() => {
 }
 
 .message.own-message .message-edit-input {
-  background: rgba(255, 255, 255, 0.9);
-  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+}
+
+.dark .message.own-message .message-edit-input {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
 }
 
 .chat-input {

@@ -524,6 +524,18 @@ onUnmounted(() => {
   border: 1px solid var(--border-color, #ecf0f1);
   border-radius: 4px;
   font-size: 0.9rem;
+  background: var(--bg-primary, #fff);
+  color: var(--text-primary, #2c3e50);
+}
+
+.message.own-message .message-edit-input {
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+}
+
+.dark .message.own-message .message-edit-input {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
 }
 
 .message-actions {
@@ -605,6 +617,8 @@ onUnmounted(() => {
   border: 1px solid var(--border-color, #ecf0f1);
   border-radius: 4px;
   font-size: 0.9rem;
+  background: var(--bg-primary, #fff);
+  color: var(--text-primary, #2c3e50);
 }
 
 .message-input:disabled {
