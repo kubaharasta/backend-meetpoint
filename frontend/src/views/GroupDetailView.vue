@@ -44,55 +44,117 @@
       <div v-else-if="events.length === 0" class="empty-events">
         <p>Žádné akce. Vytvořte první akci pro tuto skupinu.</p>
       </div>
-      <div v-else class="events-grid">
-        <div
-          v-for="(event, index) in orderedEvents"
-          :key="event.id"
-          class="event-card"
-          :class="{ 'dragging': draggedEventIndex === index, 'drag-over': draggedOverEventIndex === index }"
-          draggable="true"
-          @dragstart="handleDragStart($event, index)"
-          @dragover.prevent="handleDragOver($event, index)"
-          @drop="handleDrop($event, index)"
-          @dragend="handleDragEnd"
-        >
-          <div class="card-header">
-            <h3>{{ event.title }}</h3>
-            <div v-if="isDeadlinePassed(event) && getFinalTerm(event)" class="final-term-badge">
-              <strong>Finální termín:</strong> {{ formatDate(getFinalTerm(event).date) }}
-              <span class="vote-count">({{ getFinalTerm(event).votes?.length || 0 }} hlasů)</span>
+      <div v-else>
+        <!-- Current Events -->
+        <div v-if="currentEvents.length > 0" class="events-grid">
+          <div
+            v-for="(event, index) in currentEvents"
+            :key="event.id"
+            class="event-card"
+            :class="{ 'dragging': draggedEventIndex === index, 'drag-over': draggedOverEventIndex === index }"
+            draggable="true"
+            @dragstart="handleDragStart($event, index)"
+            @dragover.prevent="handleDragOver($event, index)"
+            @drop="handleDrop($event, index)"
+            @dragend="handleDragEnd"
+          >
+            <div class="card-header">
+              <h3>{{ event.title }}</h3>
+              <div v-if="isDeadlinePassed(event) && getFinalTerm(event)" class="final-term-badge">
+                <strong>Finální termín:</strong> {{ formatDate(getFinalTerm(event).date) }}
+                <span class="vote-count">({{ getFinalTerm(event).votes?.length || 0 }} hlasů)</span>
+              </div>
+              <div v-if="!isDeadlinePassed(event) && !hasUserVoted(event)" class="vote-reminder">
+                ⚠️ Ještě jste nehlasovali
+              </div>
             </div>
-            <div v-if="!isDeadlinePassed(event) && !hasUserVoted(event)" class="vote-reminder">
-              ⚠️ Ještě jste nehlasovali
+            <div class="card-actions">
+              <button @click.stop="openEventChatModal(event)" class="btn btn-secondary btn-sm">
+                💬 Chat
+              </button>
+              <button @click.stop="openEventModal(event)" class="btn btn-secondary btn-sm">
+                ✏️ Upravit
+              </button>
+              <button @click.stop="deleteEvent(event.id)" class="btn btn-danger btn-sm">
+                🗑️ Smazat
+              </button>
+            </div>
+            <p v-if="event.description" class="event-description">{{ event.description }}</p>
+            <div class="event-details">
+              <div v-if="event.deadline" class="detail-item">
+                <strong>Deadline:</strong> {{ formatDate(event.deadline) }}
+              </div>
+              <div v-if="event.finalDate" class="detail-item">
+                <strong>Finální datum:</strong> {{ formatDate(event.finalDate) }}
+              </div>
+              <div v-if="event.options && event.options.length > 0" class="detail-item">
+                <strong>Možné termíny:</strong> {{ event.options.length }}
+              </div>
+            </div>
+            <div class="event-footer">
+              <button @click.stop="openEventDetailModal(event)" class="btn btn-primary">
+                Zobrazit detail →
+              </button>
             </div>
           </div>
-          <div class="card-actions">
-            <button @click.stop="openEventChatModal(event)" class="btn btn-secondary btn-sm">
-              💬 Chat
-            </button>
-            <button @click.stop="openEventModal(event)" class="btn btn-secondary btn-sm">
-              ✏️ Upravit
-            </button>
-            <button @click.stop="deleteEvent(event.id)" class="btn btn-danger btn-sm">
-              🗑️ Smazat
-            </button>
-          </div>
-          <p v-if="event.description" class="event-description">{{ event.description }}</p>
-          <div class="event-details">
-            <div v-if="event.deadline" class="detail-item">
-              <strong>Deadline:</strong> {{ formatDate(event.deadline) }}
+        </div>
+        <div v-else class="empty-events">
+          <p>Žádné aktuální akce.</p>
+        </div>
+
+        <!-- Past Events (Collapsible) -->
+        <div v-if="pastEvents.length > 0" class="past-events-section">
+          <button 
+            @click="showPastEvents = !showPastEvents" 
+            class="past-events-toggle"
+          >
+            <span class="toggle-icon" :class="{ 'expanded': showPastEvents }">▼</span>
+            <span>Uplynulé události ({{ pastEvents.length }})</span>
+          </button>
+          <div v-if="showPastEvents" class="past-events-content">
+            <div class="events-grid">
+              <div
+                v-for="(event, index) in pastEvents"
+                :key="event.id"
+                class="event-card past-event"
+              >
+                <div class="card-header">
+                  <h3>{{ event.title }}</h3>
+                  <div v-if="getFinalTerm(event)" class="final-term-badge past-badge">
+                    <strong>Finální termín:</strong> {{ formatDate(getFinalTerm(event).date) }}
+                    <span class="vote-count">({{ getFinalTerm(event).votes?.length || 0 }} hlasů)</span>
+                  </div>
+                  <div v-else-if="event.finalDate" class="final-term-badge past-badge">
+                    <strong>Finální datum:</strong> {{ formatDate(event.finalDate) }}
+                  </div>
+                </div>
+                <div class="card-actions">
+                  <button @click.stop="openEventChatModal(event)" class="btn btn-secondary btn-sm">
+                    💬 Chat
+                  </button>
+                  <button @click.stop="openEventDetailModal(event)" class="btn btn-secondary btn-sm">
+                    📋 Detail
+                  </button>
+                </div>
+                <p v-if="event.description" class="event-description">{{ event.description }}</p>
+                <div class="event-details">
+                  <div v-if="event.deadline" class="detail-item">
+                    <strong>Deadline:</strong> {{ formatDate(event.deadline) }}
+                  </div>
+                  <div v-if="event.finalDate" class="detail-item">
+                    <strong>Finální datum:</strong> {{ formatDate(event.finalDate) }}
+                  </div>
+                  <div v-if="event.options && event.options.length > 0" class="detail-item">
+                    <strong>Možné termíny:</strong> {{ event.options.length }}
+                  </div>
+                </div>
+                <div class="event-footer">
+                  <button @click.stop="openEventDetailModal(event)" class="btn btn-primary">
+                    Zobrazit detail →
+                  </button>
+                </div>
+              </div>
             </div>
-            <div v-if="event.finalDate" class="detail-item">
-              <strong>Finální datum:</strong> {{ formatDate(event.finalDate) }}
-            </div>
-            <div v-if="event.options && event.options.length > 0" class="detail-item">
-              <strong>Možné termíny:</strong> {{ event.options.length }}
-            </div>
-          </div>
-          <div class="event-footer">
-            <button @click.stop="openEventDetailModal(event)" class="btn btn-primary">
-              Zobrazit detail →
-            </button>
           </div>
         </div>
       </div>
@@ -213,6 +275,31 @@ const orderedEvents = computed(() => {
   });
   return ordered;
 });
+
+const isEventPast = (event: any) => {
+  if (event.finalDate) {
+    const finalDate = new Date(event.finalDate);
+    return finalDate < new Date();
+  }
+  
+  const finalTerm = getFinalTerm(event);
+  if (finalTerm && finalTerm.date) {
+    const termDate = new Date(finalTerm.date);
+    return termDate < new Date();
+  }
+  
+  return false;
+};
+
+const currentEvents = computed(() => {
+  return orderedEvents.value.filter(event => !isEventPast(event));
+});
+
+const pastEvents = computed(() => {
+  return orderedEvents.value.filter(event => isEventPast(event));
+});
+
+const showPastEvents = ref(false);
 
 const loadGroup = async () => {
   const groupId = route.params.id as string;
@@ -433,7 +520,10 @@ const handleDragStart = (event: DragEvent, index: number) => {
     event.dataTransfer.setData('text/html', '');
   }
   if (event.target instanceof HTMLElement) {
-    event.target.style.opacity = '0.5';
+    const card = event.target.closest('.event-card');
+    if (card instanceof HTMLElement) {
+      card.style.opacity = '0.5';
+    }
   }
 };
 
@@ -452,10 +542,18 @@ const handleDrop = (event: DragEvent, dropIndex: number) => {
     return;
   }
 
+  const draggedEvent = currentEvents.value[draggedEventIndex.value];
+  if (!draggedEvent) return;
+
+  const draggedOrderIndex = orderedEvents.value.findIndex(e => e.id === draggedEvent.id);
+  const dropOrderIndex = orderedEvents.value.findIndex(e => e.id === currentEvents.value[dropIndex]?.id);
+  
+  if (draggedOrderIndex === -1 || dropOrderIndex === -1) return;
+
   const newOrder = [...eventOrder.value];
-  const draggedId = newOrder[draggedEventIndex.value];
-  newOrder.splice(draggedEventIndex.value, 1);
-  newOrder.splice(dropIndex, 0, draggedId);
+  const draggedId = newOrder[draggedOrderIndex];
+  newOrder.splice(draggedOrderIndex, 1);
+  newOrder.splice(dropOrderIndex, 0, draggedId);
   eventOrder.value = newOrder;
   
   draggedOverEventIndex.value = null;
@@ -465,7 +563,10 @@ const handleDragEnd = (event: DragEvent) => {
   draggedEventIndex.value = null;
   draggedOverEventIndex.value = null;
   if (event.target instanceof HTMLElement) {
-    event.target.style.opacity = '1';
+    const card = event.target.closest('.event-card');
+    if (card instanceof HTMLElement) {
+      card.style.opacity = '1';
+    }
   }
 };
 
@@ -670,6 +771,77 @@ onMounted(async () => {
 
 .chat-section {
   margin: 2rem 0;
+}
+
+.past-events-section {
+  margin-top: 3rem;
+  border-top: 2px solid var(--border-color, #ecf0f1);
+  padding-top: 2rem;
+}
+
+.past-events-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 1rem 1.5rem;
+  background: var(--bg-secondary, #f8f9fa);
+  border: 1px solid var(--border-color, #ecf0f1);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-primary, #2c3e50);
+  transition: all 0.2s;
+  margin-bottom: 1.5rem;
+}
+
+.past-events-toggle:hover {
+  background: var(--bg-tertiary, #ecf0f1);
+  border-color: var(--border-color, #bdc3c7);
+}
+
+.toggle-icon {
+  display: inline-block;
+  transition: transform 0.3s;
+  font-size: 0.8rem;
+  color: var(--text-secondary, #7f8c8d);
+}
+
+.toggle-icon.expanded {
+  transform: rotate(180deg);
+}
+
+.past-events-content {
+  animation: slideDown 0.3s ease-out;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.past-event {
+  opacity: 0.85;
+  background: var(--bg-secondary, #f8f9fa);
+}
+
+.past-event:hover {
+  opacity: 0.95;
+}
+
+.past-badge {
+  background: rgba(149, 165, 166, 0.15);
+}
+
+.past-badge strong {
+  color: #7f8c8d;
 }
 
 </style>
