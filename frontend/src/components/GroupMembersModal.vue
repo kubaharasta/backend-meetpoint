@@ -224,6 +224,15 @@ const addMember = async (userId: string) => {
       members: currentMembers
     });
 
+    if (props.group) {
+      props.group.members = currentMembers;
+    }
+
+    const newMember = allUsers.value.find(u => u.id === userId);
+    if (newMember) {
+      members.value = [...members.value, newMember];
+    }
+
     emit('updated');
     searchQuery.value = '';
     searchResults.value = [];
@@ -257,6 +266,12 @@ const confirmRemoveMember = async () => {
       members: currentMembers
     });
 
+    if (props.group) {
+      props.group.members = currentMembers;
+    }
+
+    members.value = members.value.filter(m => m.id !== userId);
+
     emit('updated');
     await loadMembers();
   } catch (err: any) {
@@ -283,6 +298,12 @@ const confirmLeaveGroup = async () => {
     await api.updateGroup(props.group.id, {
       members: currentMembers
     });
+
+    if (props.group) {
+      props.group.members = currentMembers;
+    }
+
+    members.value = members.value.filter(m => m.id !== currentUserDbId.value);
 
     emit('updated');
     emit('close');

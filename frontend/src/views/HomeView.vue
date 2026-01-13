@@ -422,6 +422,12 @@ const closeGroupMembersModal = () => {
 const handleGroupMembersUpdated = async () => {
   await loadGroups();
   await loadCurrentUser();
+  if (selectedGroupForMembers.value) {
+    const updatedGroup = groups.value.find(g => g.id === selectedGroupForMembers.value?.id);
+    if (updatedGroup) {
+      selectedGroupForMembers.value = updatedGroup;
+    }
+  }
 };
 
 const deleteGroup = async (groupId: string) => {
