@@ -1,7 +1,6 @@
 import { afterAll, beforeAll } from 'vitest';
 
 process.env.NODE_ENV = 'test';
-process.env.MONGO_DB_NAME = 'user-service';
 
 import mongo from "../src/database/mongo";
 
